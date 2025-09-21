@@ -1,47 +1,19 @@
-import { useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { PrecisionScroll } from "@/components/tuner/precision-scroll";
 import { NoteScroll } from "@/components/tuner/note-scroll";
+import { ParticleSystem } from "@/components/tuner/particle-system";
 import { useAudioProcessor } from "@/hooks/use-audio-processor";
 import { usePitchDetector } from "@/hooks/use-pitch-detector";
 import { useTunerSettings } from "@/hooks/use-tuner-settings";
 
-// Particle component for ambient floating particles
-function ParticleSystem({ confidence, isInTune }: { confidence: number; isInTune: boolean }) {
-  const particles = useMemo(() => {
-    const particleCount = 30;
-    return Array.from({ length: particleCount }, (_, i) => ({
-      id: i,
-      size: Math.random() < 0.3 ? 'large' : Math.random() < 0.6 ? 'medium' : 'small',
-      left: Math.random() * 100,
-      delay: Math.random() * 8,
-      duration: 8 + Math.random() * 6,
-      isAudioReactive: Math.random() < 0.3, // 30% of particles are audio-reactive
-    }));
-  }, []);
-
-  return (
-    <div className="particles-container">
-      {particles.map((particle) => (
-        <div
-          key={particle.id}
-          className={`particle ${particle.size} ${particle.isAudioReactive && confidence > 0.3 ? 'audio-reactive-particle' : ''}`}
-          style={{
-            left: `${particle.left}%`,
-            animationDelay: `${particle.delay}s`,
-            animationDuration: `${particle.duration}s`,
-            opacity: particle.isAudioReactive && confidence > 0.5 ? 0.8 : 0.4,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export default function TunerPage() {
+  // All hooks must be called at the top level in consistent order
   const { settings } = useTunerSettings();
   const { audioStream, permissionGranted, requestPermission, isListening } = useAudioProcessor();
   const { currentNote, centsOffset, confidence, frequency } = usePitchDetector(audioStream, settings);
 
+
+  // useEffect must be called after all other hooks in consistent order
   useEffect(() => {
     // Automatically request microphone permission on app load
     if (!permissionGranted) {
@@ -49,12 +21,18 @@ export default function TunerPage() {
     }
   }, [permissionGranted, requestPermission]);
 
+  // Computed values after all hooks
   const isInTune = Math.abs(centsOffset) <= 2;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-8 relative overflow-hidden">
-      {/* Particle system for ambient background effects */}
-      <ParticleSystem confidence={confidence} isInTune={isInTune} />
+      {/* Enhanced particle system with tuning-responsive visual feedback */}
+      <ParticleSystem
+        centsOffset={centsOffset}
+        confidence={confidence}
+        isInTune={isInTune}
+        currentNote={currentNote?.name}
+      />
       
       {/* Minimal dual-scroll interface */}
       <div className="w-full max-w-4xl space-y-8 relative z-10">
