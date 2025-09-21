@@ -49,12 +49,12 @@ export function NoteScroll({ currentNote, frequency, confidence }: NoteScrollPro
   }
 
   return (
-    <div className="note-scroll-container" data-testid="note-scroll">
+    <div className="note-scroll-container mobile-scroll-container mobile-optimized" data-testid="note-scroll">
       {/* Background track */}
-      <div className="note-track">
+      <div className="note-track mobile-optimized">
         {/* Note content */}
         <div 
-          className="note-content"
+          className="note-content mobile-optimized"
           style={{ 
             opacity: confidence > 0.3 ? 1 : 0.5
           }}

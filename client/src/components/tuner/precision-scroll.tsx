@@ -22,9 +22,9 @@ export function PrecisionScroll({ centsOffset, isInTune, confidence }: Precision
   }
 
   return (
-    <div className="precision-scroll-container" data-testid="precision-scroll">
+    <div className="precision-scroll-container mobile-scroll-container mobile-optimized" data-testid="precision-scroll">
       {/* Background track */}
-      <div className="precision-track">
+      <div className="precision-track mobile-optimized">
         {/* Gradient background */}
         <div className="precision-gradient" />
         
@@ -45,7 +45,7 @@ export function PrecisionScroll({ centsOffset, isInTune, confidence }: Precision
         
         {/* Moving content */}
         <div 
-          className="precision-content"
+          className="precision-content mobile-optimized"
           style={{ 
             opacity: confidence > 0.3 ? 1 : 0.3
           }}

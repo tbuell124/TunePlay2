@@ -1,9 +1,4 @@
-export interface TuningPreset {
-  id: string;
-  name: string;
-  strings: string[];
-  instrument: "guitar" | "bass";
-}
+import { TuningPreset } from "@shared/schema";
 
 export const tuningPresets: TuningPreset[] = [
   // Guitar tunings

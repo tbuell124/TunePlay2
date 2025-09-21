@@ -1,4 +1,4 @@
-import { TunerSettings } from "@/hooks/use-tuner-settings";
+import { TunerSettings } from "@shared/schema";
 
 const STORAGE_KEY = "tuneplay-settings";
 

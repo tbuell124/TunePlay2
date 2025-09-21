@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { PrecisionScroll } from "@/components/tuner/precision-scroll";
 import { NoteScroll } from "@/components/tuner/note-scroll";
 import { ParticleSystem } from "@/components/tuner/particle-system";
+import { AdBanner } from "@/components/tuner/ad-banner";
 import { useAudioProcessor } from "@/hooks/use-audio-processor";
 import { usePitchDetector } from "@/hooks/use-pitch-detector";
 import { useTunerSettings } from "@/hooks/use-tuner-settings";
@@ -25,7 +26,7 @@ export default function TunerPage() {
   const isInTune = Math.abs(centsOffset) <= 2;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-8 relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-8 relative overflow-hidden mobile-optimized mobile-text-unselectable">
       {/* Enhanced particle system with tuning-responsive visual feedback */}
       <ParticleSystem
         centsOffset={centsOffset}
@@ -35,7 +36,7 @@ export default function TunerPage() {
       />
       
       {/* Minimal dual-scroll interface */}
-      <div className="w-full max-w-4xl space-y-8 relative z-10">
+      <div className="w-full max-w-4xl space-y-8 relative z-10 mobile-scroll-container">
         {/* Top scroll: Fast-moving precision tuning */}
         <PrecisionScroll
           centsOffset={centsOffset}
@@ -52,7 +53,7 @@ export default function TunerPage() {
         
         {/* Single central pin overlaying both scrolls */}
         <div 
-          className={`fixed-central-pin ${isInTune ? 'in-tune-pin' : ''} ${currentNote ? 'note-detected' : ''}`} 
+          className={`fixed-central-pin mobile-optimized ${isInTune ? 'in-tune-pin' : ''} ${currentNote ? 'note-detected' : ''}`} 
           data-testid="central-pin"
         >
           <div className="pin-indicator" />
@@ -60,9 +61,19 @@ export default function TunerPage() {
         </div>
       </div>
       
-      {/* Subtle status indicator at bottom */}
+      {/* Ad Banner - positioned at bottom of interface */}
+      <div className="fixed bottom-0 left-0 right-0 z-15 mobile-optimized" style={{ paddingBottom: 'var(--safe-area-inset-bottom)' }}>
+        <AdBanner 
+          adSlot="tuner-bottom-banner"
+          adFormat="auto"
+          enableLazyLoad={true}
+          className="max-w-4xl mx-auto"
+        />
+      </div>
+      
+      {/* Subtle status indicator at bottom - repositioned above ad */}
       {confidence > 0.3 && (
-        <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
+        <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-20 mobile-optimized" style={{ marginBottom: 'calc(var(--safe-area-inset-bottom) + 1rem)' }}>
           <div className={`px-6 py-3 rounded-full backdrop-blur-md transition-all duration-300 shadow-lg ${
             isInTune 
               ? 'bg-primary/20 text-primary border border-primary/40 shadow-primary/20' 

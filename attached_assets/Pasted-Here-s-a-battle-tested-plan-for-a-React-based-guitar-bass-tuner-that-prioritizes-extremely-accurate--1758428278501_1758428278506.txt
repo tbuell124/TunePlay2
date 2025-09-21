@@ -1,0 +1,263 @@
+Here’s a battle-tested plan for a React-based guitar/bass tuner that prioritizes extremely accurate Hz detection while keeping UI latency tiny. It’s written like a product-engineering roadmap so you can build it in tight, reviewable PRs.
+
+Objectives
+
+Accuracy: ≤ 1 cent median error for guitar (E2–E6) and bass (E1–G4), robust to overtones and room noise.
+
+Latency: Stable readout with perceived UI delay ≤ 40 ms (DSP tolerance up to ~60–80 ms when necessary for low fundamentals).
+
+Stability: No octave-jumps; smooth tracking during sustain and at release tails.
+
+Portability: Works in modern browsers (Chrome/Safari/Firefox/Edge) desktop + mobile.
+
+High-level Architecture
+
+React App (UI/State)
+
+Web Audio acquisition & output calibration pings.
+
+Visuals: precision needle (±10 cents), coarse “note rail”, strobe mode option.
+
+Settings: A4 reference (392–466 Hz), guitar/bass modes, noise gate threshold, smoothing aggressiveness.
+
+DSP Engine in WebAssembly
+
+Implement critical math in Rust or C++ compiled to WASM; expose a thin JS bridge.
+
+Modules:
+
+Input conditioning (HPF/LPF, AGC/whitening).
+
+Multirate pipeline (downsample paths for bass).
+
+Pitch detectors (YIN or MPM), phase-refinement, cepstral veto, harmonic summation.
+
+Confidence & SNR estimation.
+
+Kalman/α-β filter for pitch smoothing.
+
+Threading: AudioWorklet → ring buffer → WASM worker.
+
+Transport & Buffers
+
+AudioWorkletProcessor collects frames (e.g., 128–256 samples), writes to SPSC ring buffer (SharedArrayBuffer when available).
+
+WASM consumes with a hop size of 128–256 samples; maintains its own overlap-add windows.
+
+Signal Path & Parameters (defaults)
+
+Input: request 48 kHz, mono; fall back to device rate + resample to 48 kHz in WASM (polyphase FIR).
+
+Band-limits:
+
+Guitar: HPF ~60 Hz, LPF ~2.5 kHz (reduces broadband noise, keeps useful harmonics).
+
+Bass: HPF ~25 Hz, LPF ~1.5 kHz.
+
+Whitening: simple spectral tilt compensation (first-order high-shelf) before correlation methods; boosts fundamental visibility.
+
+Windows:
+
+Short path (fast UI): 12–20 ms Hann window (e.g., 1024 @ 48 kHz w/ 75% overlap).
+
+Long path (low-freq accuracy): 46–93 ms Hann (2048–4096) with 75% overlap; used adaptively for E1–A1.
+
+Downsample path for bass: 48 kHz → 12 kHz with proper anti-aliasing for fundamentals down to 41.2 Hz; keeps correlation windows short in samples.
+
+Pitch Detection Strategy (robust & precise)
+
+A. Primary candidate: MCLeod Pitch Method (MPM) or YIN on the whitened signal.
+
+YIN parameters: τ search from 48 kHz/2000 Hz ≈ 24 to 48 kHz/40 Hz ≈ 1200 (adjust by mode). Threshold ~0.10–0.12 (adaptive using SNR).
+
+MPM parameters: same τ range; integrated normalized autocorrelation.
+
+B. Phase refinement (sub-bin, low latency)
+
+Once f₀ candidate is found, refine using quadrature phase across consecutive frames:
+
+Compute instantaneous frequency via phase difference of the candidate’s harmonic bin(s) (phase vocoder trick).
+
+Apply parabolic/quinn2 interpolation around spectral peaks to push precision below 0.1 Hz even with moderate windows.
+
+C. Harmonic product/summation check
+
+Evaluate HPS/HSS energy alignment at k·f₀; reject octave errors (favor candidates that maximize harmonic consistency).
+
+D. Cepstral veto
+
+Light-weight real cepstrum on downsampled frame; if the cepstral peak supports a subharmonic (2× period), down-vote the halved frequency hypothesis to avoid octave drops on rich overtones.
+
+E. Multi-hypothesis tracker
+
+Keep 2–3 competing f₀ hypotheses with confidences; smooth with Kalman or α-β filter (α≈0.65, β≈0.12 start points) gated by confidence and SNR.
+
+Lock behavior near stable notes; loosen during large deviations (string bends).
+
+F. Onset/Transient handling
+
+Detect pluck transients (wideband RMS + spectral flux). During first ~40–80 ms, weight phase refinement more and correlation less to avoid early octave mistakes.
+
+G. Confidence score
+
+Combine: YIN/MPM valley depth, HPS ratio, cepstral peak sharpness, inter-frame frequency consistency, SNR. Use this to gray out UI when confidence is low.
+
+Accuracy & Latency Tactics
+
+Dual-path processing: short window for snappy UI + phase-refinement; long window for low fundamentals. Fuse results with confidence-weighted blend.
+
+Cents resolution target: visual tick at 0.5–1.0 cent; snap readout once confidence > threshold for 200–300 ms.
+
+Buffering budget:
+
+AudioWorklet chunk: 128 samples @48 k ≈ 2.67 ms.
+
+Hop size 128–256 → ~2.7–5.3 ms per analysis step.
+
+Long-path adds look-ahead; only used to correct/confirm, not to stall the UI.
+
+React UI/UX
+
+Precision Needle: ±10 cents; inertia tuned to match α-β filter. Color/state: flat/in-tune/sharp; numeric Hz + cents.
+
+Note Rail (context band): shows nearest two notes; highlights target. Good for “crawling” into tune.
+
+Strobe Mode (optional): shader-based animated bars driven by cents deviation (works well for expert users).
+
+Mode Toggles: Guitar / Bass / Chromatic; A4 calibration; “Quiet room” vs “Noisy room” (alters gate & smoothing).
+
+Calibration: Generate reference tone bursts (pink-shaped) to help set mic gain and confirm A4.
+
+Cross-browser & Performance
+
+Use AudioWorklet when available; fallback to ScriptProcessor (with a warning).
+
+SharedArrayBuffer + COOP/COEP headers for ultra-low overhead ring buffers.
+
+WASM SIMD enabled; compile with O3/LTO; align buffers to 16/32 bytes.
+
+Avoid GC churn: reuse Float32Array pools; no per-frame allocations in JS.
+
+Security & Compliance
+
+Clear mic permission prompt and privacy notice (capture only local audio; nothing sent to servers).
+
+Offer offline-only mode by default; disable analytics unless explicitly opted-in.
+
+Graceful denial handling with a “Test Tone” demo.
+
+Testing & Verification
+
+DSP unit tests in Rust/C++: synthetic sines + harmonics + noise (SNR grid), detuned strings, vibrato sweeps.
+
+Golden datasets: real DI/acoustic recordings at multiple sample rates; assert ≤ 1 cent median error and ≤ 3 cents 95th percentile for guitar; ≤ 2/5 cents for bass.
+
+Octave error rate: < 0.2% on validation set.
+
+Latency tests: end-to-end (pluck → stable UI readout) ≤ 60 ms typical.
+
+Cross-device QA: iOS Safari, Android Chrome, desktop browsers; external mic edge cases.
+
+Implementation Roadmap (PR-sized)
+
+PR-01 – Project scaffolding
+
+Vite/Next.js + TypeScript + ESLint/Prettier.
+
+Feature flags: WASM on/off, SIMD on/off.
+
+PR-02 – Audio I/O foundation
+
+AudioWorklet, 48 kHz request, mono down-mix, ring buffer, device selector, error states.
+
+PR-03 – WASM DSP core
+
+Rust/C++ setup, memory bridges, frame APIs, SIMD gates; unit test harness (wasm-bindgen / emscripten).
+
+PR-04 – Input conditioning
+
+HPF/LPF, resampler, whitening, RMS/SNR meters; expose params.
+
+PR-05 – Pitch detectors v1
+
+YIN or MPM implementation with τ search bounds; confidence output; naive smoothing; chromatic mapping.
+
+PR-06 – Phase refinement
+
+Instantaneous frequency via inter-frame phase + parabolic/quinn2 peak interpolation; fuse with v1.
+
+PR-07 – Harmonic checks & cepstral veto
+
+HPS/HSS scoring + cepstral subharmonic rejection; robustness against octave flips.
+
+PR-08 – Dual-path + bass downsample
+
+Long-window path + 12 kHz branch for bass; confidence-weighted blending.
+
+PR-09 – Tracker & smoothing
+
+Multi-hypothesis, α-β or Kalman; transient detector; adaptive smoothing based on confidence.
+
+PR-10 – Precision UI
+
+Needle, note rail, status badges (SNR, confidence), Hz/cents readout; 120 FPS requestAnimationFrame loop decoupled from DSP cadence.
+
+PR-11 – Strobe mode (optional)
+
+Canvas/WebGL shader strobe tied to cents error.
+
+PR-12 – Settings & calibration
+
+A4 ref, instrument modes, gates, smoothing; room profile presets; reference tone generator.
+
+PR-13 – Accessibility & theming
+
+High-contrast mode, keyboard nav, reduced motion; responsive design.
+
+PR-14 – Analytics & privacy (opt-in)
+
+Local storage of prefs; no network by default; telemetry toggle.
+
+PR-15 – Test suite & CI
+
+Jest + Playwright UI checks; DSP golden tests executed in Node + wasm-runner; GitHub Actions matrix (SIMD on/off, browsers via playwright-runner).
+
+PR-16 – Packaging & PWA
+
+PWA manifest/offline cache so it works with no network; iOS add-to-home.
+
+PR-17 – Device QA fixes
+
+Safari iOS worklets, Android sample-rate quirks, Bluetooth latency warnings.
+
+PR-18 – Performance polish
+
+SAB path, memory pools, zero allocations per frame, profiling, GC pauses <1 ms.
+
+PR-19 – Docs
+
+Tuning theory, accuracy claims with plots; troubleshooting guide.
+
+PR-20 – Release
+
+Versioning, changelog, signed build artifacts.
+
+Key Algorithms (implementation notes)
+
+YIN/MPM: clamp τ to note-dependent ranges to reduce false minima; dynamic threshold: thr = base - k·SNR_dB.
+
+Phase refinement: instantaneous frequency f = f_bin + (Δφ/2π)·(Fs/hop); use harmonic median across k=1..5.
+
+Quinn’s Second Estimator: for further sub-bin refinement of spectral peaks on harmonics.
+
+Harmonic Summation: score(f) = Σ w_k·|X(k·f)| with psychoacoustic weights w_k.
+
+Kalman: state [f, f_dot]ᵀ, process noise scaled by detected vibrato; measurement noise from confidence.
+
+Acceptance Targets
+
+Guitar mode: ≤ 1 cent median, ≤ 3 cents P95, octave error < 0.2%.
+
+Bass mode (E1): ≤ 2 cents median, ≤ 5 cents P95, stable lock ≤ 150 ms from onset.
+
+UI latency perceptually ≤ 40 ms (needle reaction), with stabilized readout ≤ 250 ms post-onset.

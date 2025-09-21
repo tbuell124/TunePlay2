@@ -1,15 +1,7 @@
 import { useState, useEffect } from "react";
-import { TuningPreset, tuningPresets } from "@/lib/audio/tuning-presets";
+import { tuningPresets } from "@/lib/audio/tuning-presets";
 import { loadSettings, saveSettings } from "@/lib/storage";
-
-export interface TunerSettings {
-  referenceA: number;
-  tuningPreset: TuningPreset;
-  noiseGate: number;
-  hapticFeedback: boolean;
-  instrument: "guitar" | "bass";
-  selectedString: number;
-}
+import { TunerSettings } from "@shared/schema";
 
 const defaultSettings: TunerSettings = {
   referenceA: 440,
