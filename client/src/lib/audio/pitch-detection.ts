@@ -50,8 +50,20 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
   const rmsLevel = Math.sqrt(audioBuffer.reduce((sum, sample) => sum + sample * sample, 0) / audioBuffer.length);
   const hasSignal = rmsLevel > 0.005;
   
+  // Gate frames with low RMS to avoid processing noise
+  if (!hasSignal) {
+    return { frequency: 0, confidence: 0 };
+  }
+  
+  // Add DC removal (subtract mean from buffer)
+  const mean = audioBuffer.reduce((sum, sample) => sum + sample, 0) / audioBuffer.length;
+  const dcRemovedBuffer = new Float32Array(audioBuffer.length);
+  for (let i = 0; i < audioBuffer.length; i++) {
+    dcRemovedBuffer[i] = audioBuffer[i] - mean;
+  }
+  
   // Apply high-pass filter to remove low-frequency noise
-  const filteredBuffer = highPassFilter(audioBuffer, 20, sampleRate);
+  const filteredBuffer = highPassFilter(dcRemovedBuffer, 20, sampleRate);
   
   // Get FFT for harmonic analysis and phase refinement
   const fftResult = computeFFT(filteredBuffer);
@@ -61,10 +73,11 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
   // Calculate YIN-style difference function (better than basic autocorrelation)
   const difference = new Float32Array(bufferSize / 2);
   
-  // Calculate squared difference function
+  // Calculate squared difference function - FIXED: Use proper YIN windowing N-τ
   for (let tau = 1; tau < bufferSize / 2; tau++) {
     let sum = 0;
-    for (let i = 0; i < bufferSize / 2; i++) {
+    const windowSize = bufferSize - tau; // CRITICAL FIX: Use N-τ windowing instead of fixed bufferSize/2
+    for (let i = 0; i < windowSize; i++) {
       const delta = filteredBuffer[i] - filteredBuffer[i + tau];
       sum += delta * delta;
     }
@@ -111,8 +124,9 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
   // Evaluate candidates with HPS (Harmonic Product Spectrum)
   evaluateHarmonicStrength(candidates, spectrum, sampleRate);
   
-  // Apply cepstral veto to reject octave errors
-  applyCepstralVeto(candidates, filteredBuffer, sampleRate);
+  // DISABLED: Cepstral veto temporarily disabled due to broken implementation
+  // The current cepstral implementation returns log spectrum without IFFT
+  // applyCepstralVeto(candidates, filteredBuffer, sampleRate);
   
   // CRITICAL DEBUG: Log candidate evaluation results for 110Hz range
   if (hasSignal) {
@@ -142,9 +156,9 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
     }
   }
   
-  if (bestCandidate.overallConfidence < 0.05) { // FIXED: Was 0.15, still too strict for guitar - lowered to 0.05
+  if (bestCandidate.overallConfidence < 0.25) { // OPTIMIZED: Set to 0.25 for guitar signal compatibility
     if (hasSignal) {
-      console.log(`❌ [110Hz DEBUG] Best candidate rejected due to low confidence: ${bestCandidate.overallConfidence.toFixed(3)} < 0.05`);
+      console.log(`❌ [110Hz DEBUG] Best candidate rejected due to low confidence: ${bestCandidate.overallConfidence.toFixed(3)} < 0.25`);
     }
     return { frequency: 0, confidence: 0 };
   }
@@ -241,7 +255,7 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
   const candidates: PitchCandidate[] = [];
   const minPeriod = Math.floor(sampleRate / 800);  // ~800Hz max
   const maxPeriod = Math.floor(sampleRate / 40);   // ~40Hz min  
-  const threshold = 0.95; // FIXED: Was 0.3, still too strict for guitar harmonics - increased to 0.95
+  const threshold = 0.3; // ADJUSTED: Changed to 0.3 for guitar instrument (more forgiving than 0.15)
   
   // CRITICAL DEBUG: Log YIN algorithm parameters
   const expectedPeriod110Hz = Math.round(sampleRate / 110); // Expected period for 110Hz
@@ -278,7 +292,7 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
         console.log(`🎯 [YIN DEBUG] Found candidate near 110Hz: ${frequency.toFixed(2)}Hz (period: ${period}, cmndf: ${cmndf[period].toFixed(4)}, confidence: ${yinConfidence.toFixed(3)})`);
       }
       
-      if (yinConfidence > 0.05 && frequency > 0) { // FIXED: Was 0.15, still too strict for guitar - lowered to 0.05
+      if (yinConfidence > 0.25 && frequency > 0) { // OPTIMIZED: Set to 0.25 for guitar signal compatibility
         candidates.push({
           frequency,
           period,
@@ -288,7 +302,7 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
           overallConfidence: yinConfidence
         });
       } else if (frequency >= 100 && frequency <= 130) {
-        console.log(`❌ [YIN DEBUG] 110Hz candidate REJECTED: confidence ${yinConfidence.toFixed(3)} <= 0.05`);
+        console.log(`❌ [YIN DEBUG] 110Hz candidate REJECTED: confidence ${yinConfidence.toFixed(3)} <= 0.25`);
       }
     }
   }
@@ -299,10 +313,51 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
     console.log(`📊 [YIN DEBUG] Best 110Hz value: period=${min110HzPeriod}, freq=${freq110Hz.toFixed(2)}Hz, cmndf=${min110HzValue.toFixed(4)}, confidence=${Math.max(0, 1 - min110HzValue).toFixed(3)}`);
     if (min110HzValue >= threshold) {
       console.log(`❌ [YIN DEBUG] 110Hz FAILED threshold test: ${min110HzValue.toFixed(4)} >= ${threshold}`);
+    } else {
+      console.log(`✅ [YIN DEBUG] 110Hz PASSED threshold test: ${min110HzValue.toFixed(4)} < ${threshold}`);
+    }
+  }
+  
+  // CRITICAL DEBUG: Always log the global minimum CMNDF to understand the range
+  let globalMinValue = 1.0;
+  let globalMinPeriod = 0;
+  let globalMinFreq = 0;
+  for (let period = minPeriod; period < Math.min(maxPeriod, bufferSize / 2 - 1); period++) {
+    if (cmndf[period] < globalMinValue) {
+      globalMinValue = cmndf[period];
+      globalMinPeriod = period;
+      globalMinFreq = sampleRate / period;
+    }
+  }
+  
+  if (globalMinPeriod > 0) {
+    console.log(`🌍 [YIN DEBUG] Global minimum: period=${globalMinPeriod}, freq=${globalMinFreq.toFixed(2)}Hz, cmndf=${globalMinValue.toFixed(4)}, confidence=${Math.max(0, 1 - globalMinValue).toFixed(3)}`);
+    if (globalMinValue >= threshold) {
+      console.log(`❌ [YIN DEBUG] Even global minimum FAILS threshold: ${globalMinValue.toFixed(4)} >= ${threshold}. Consider using global minimum anyway.`);
     }
   }
   
   console.log(`📈 [YIN DEBUG] Total candidates found: ${candidates.length}`);
+  
+  // CANONICAL YIN BEHAVIOR: If no candidates found below threshold, use global minimum
+  if (candidates.length === 0 && globalMinPeriod > 0) {
+    const frequency = enhancedParabolicInterpolation(cmndf, globalMinPeriod, sampleRate);
+    const yinConfidence = Math.max(0, 1 - globalMinValue);
+    
+    if (frequency > 0) {
+      const globalCandidate = {
+        frequency,
+        period: globalMinPeriod,
+        yinConfidence,
+        harmonicScore: 0,
+        cepstralVeto: false,
+        overallConfidence: yinConfidence
+      };
+      
+      candidates.push(globalCandidate);
+      console.log(`🔄 [YIN DEBUG] Using global minimum as candidate: ${frequency.toFixed(2)}Hz (period: ${globalMinPeriod}, cmndf: ${globalMinValue.toFixed(4)}, confidence: ${yinConfidence.toFixed(3)})`);
+    }
+  }
   
   return candidates;
 }
@@ -423,7 +478,7 @@ function applyPhaseRefinement(frequency: number, spectrum: Float32Array, phase: 
 function calculateEnhancedConfidence(candidate: PitchCandidate, spectrum: Float32Array, sampleRate: number): number {
   let confidence = candidate.yinConfidence * 0.4; // YIN base confidence
   confidence += candidate.harmonicScore * 0.3;    // Harmonic strength
-  confidence += (candidate.cepstralVeto ? 0 : 0.2); // Cepstral validation
+  confidence += 0.2; // Cepstral validation disabled, always add boost
   
   // SNR estimation
   const snr = estimateSNR(spectrum, candidate.frequency, sampleRate);
