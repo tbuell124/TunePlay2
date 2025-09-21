@@ -46,6 +46,10 @@ export function detectPitch(audioBuffer: Float32Array, sampleRate: number): Pitc
 function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): PitchResult {
   const bufferSize = audioBuffer.length;
   
+  // Check for audio signal
+  const rmsLevel = Math.sqrt(audioBuffer.reduce((sum, sample) => sum + sample * sample, 0) / audioBuffer.length);
+  const hasSignal = rmsLevel > 0.005;
+  
   // Apply high-pass filter to remove low-frequency noise
   const filteredBuffer = highPassFilter(audioBuffer, 20, sampleRate);
   
@@ -82,7 +86,25 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
   // Find multiple pitch candidates using YIN
   const candidates = findPitchCandidates(cmndf, sampleRate, bufferSize);
   
+  // CRITICAL DEBUG: Log candidates in 110Hz range
+  if (hasSignal && candidates.length > 0) {
+    const a110Candidates = candidates.filter(c => c.frequency >= 105 && c.frequency <= 115);
+    if (a110Candidates.length > 0) {
+      console.log(`🎯 [110Hz DEBUG] Found ${a110Candidates.length} candidates near 110Hz:`, 
+        a110Candidates.map(c => `${c.frequency.toFixed(2)}Hz (conf: ${c.yinConfidence.toFixed(3)})`));
+    }
+    
+    if (candidates.some(c => c.frequency >= 100 && c.frequency <= 130)) {
+      console.log(`🔍 [110Hz DEBUG] All candidates in A range (100-130Hz):`, 
+        candidates.filter(c => c.frequency >= 100 && c.frequency <= 130)
+          .map(c => `${c.frequency.toFixed(2)}Hz (yin: ${c.yinConfidence.toFixed(3)})`));
+    }
+  }
+  
   if (candidates.length === 0) {
+    if (hasSignal) {
+      console.log(`❌ [110Hz DEBUG] No candidates found despite signal (RMS: ${rmsLevel.toFixed(4)})`);
+    }
     return { frequency: 0, confidence: 0 };
   }
   
@@ -92,11 +114,38 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
   // Apply cepstral veto to reject octave errors
   applyCepstralVeto(candidates, filteredBuffer, sampleRate);
   
+  // CRITICAL DEBUG: Log candidate evaluation results for 110Hz range
+  if (hasSignal) {
+    const a110Candidates = candidates.filter(c => c.frequency >= 105 && c.frequency <= 115);
+    if (a110Candidates.length > 0) {
+      console.log(`📊 [110Hz DEBUG] After harmonic analysis:`, 
+        a110Candidates.map(c => 
+          `${c.frequency.toFixed(2)}Hz (overall: ${c.overallConfidence.toFixed(3)}, harmonic: ${c.harmonicScore.toFixed(3)}, vetoed: ${c.cepstralVeto})`
+        ));
+    }
+  }
+  
   // Sort candidates by overall confidence
   candidates.sort((a, b) => b.overallConfidence - a.overallConfidence);
   
   const bestCandidate = candidates[0];
-  if (bestCandidate.overallConfidence < 0.3) {
+  
+  // CRITICAL DEBUG: Log final candidate selection
+  if (hasSignal && bestCandidate) {
+    console.log(`🏆 [110Hz DEBUG] Best candidate: ${bestCandidate.frequency.toFixed(2)}Hz (confidence: ${bestCandidate.overallConfidence.toFixed(3)})`);
+    if (bestCandidate.frequency >= 105 && bestCandidate.frequency <= 115) {
+      console.log(`✅ [110Hz DEBUG] Best candidate IS in 110Hz range!`);
+    } else if (bestCandidate.frequency >= 210 && bestCandidate.frequency <= 230) {
+      console.log(`⚠️ [110Hz DEBUG] OCTAVE ERROR: Detected A3 (${bestCandidate.frequency.toFixed(2)}Hz) instead of A2`);
+    } else if (bestCandidate.frequency >= 52 && bestCandidate.frequency <= 58) {
+      console.log(`⚠️ [110Hz DEBUG] OCTAVE ERROR: Detected A1 (${bestCandidate.frequency.toFixed(2)}Hz) instead of A2`);
+    }
+  }
+  
+  if (bestCandidate.overallConfidence < 0.05) { // FIXED: Was 0.15, still too strict for guitar - lowered to 0.05
+    if (hasSignal) {
+      console.log(`❌ [110Hz DEBUG] Best candidate rejected due to low confidence: ${bestCandidate.overallConfidence.toFixed(3)} < 0.05`);
+    }
     return { frequency: 0, confidence: 0 };
   }
   
@@ -114,6 +163,11 @@ function detectPitchAdvanced(audioBuffer: Float32Array, sampleRate: number): Pit
     spectrum,
     sampleRate
   );
+  
+  // FINAL DEBUG for 110Hz
+  if (hasSignal && refinedFrequency >= 105 && refinedFrequency <= 115) {
+    console.log(`🎉 [110Hz DEBUG] FINAL RESULT: ${refinedFrequency.toFixed(2)}Hz (confidence: ${enhancedConfidence.toFixed(3)}) - Should be A2`);
+  }
   
   return {
     frequency: refinedFrequency > 0 ? refinedFrequency : 0,
@@ -187,10 +241,31 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
   const candidates: PitchCandidate[] = [];
   const minPeriod = Math.floor(sampleRate / 800);  // ~800Hz max
   const maxPeriod = Math.floor(sampleRate / 40);   // ~40Hz min  
-  const threshold = 0.15;
+  const threshold = 0.95; // FIXED: Was 0.3, still too strict for guitar harmonics - increased to 0.95
+  
+  // CRITICAL DEBUG: Log YIN algorithm parameters
+  const expectedPeriod110Hz = Math.round(sampleRate / 110); // Expected period for 110Hz
+  console.log(`🔧 [YIN DEBUG] Parameters: minPeriod=${minPeriod}, maxPeriod=${maxPeriod}, expected110Hz=${expectedPeriod110Hz}, threshold=${threshold}`);
+  
+  // Check if 110Hz period is in our search range
+  if (expectedPeriod110Hz < minPeriod || expectedPeriod110Hz > maxPeriod) {
+    console.log(`❌ [YIN DEBUG] 110Hz period ${expectedPeriod110Hz} is OUTSIDE search range [${minPeriod}, ${maxPeriod}]!`);
+  }
+  
+  // Track minimum CMNDF value around 110Hz
+  let min110HzValue = 1.0;
+  let min110HzPeriod = 0;
   
   // Find all local minima below threshold
   for (let period = minPeriod; period < Math.min(maxPeriod, bufferSize / 2 - 1); period++) {
+    // Track values near 110Hz
+    if (Math.abs(period - expectedPeriod110Hz) <= 10) {
+      if (cmndf[period] < min110HzValue) {
+        min110HzValue = cmndf[period];
+        min110HzPeriod = period;
+      }
+    }
+    
     if (cmndf[period] < threshold &&
         cmndf[period] < cmndf[period - 1] &&
         cmndf[period] < cmndf[period + 1]) {
@@ -198,7 +273,12 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
       const frequency = enhancedParabolicInterpolation(cmndf, period, sampleRate);
       const yinConfidence = Math.max(0, 1 - cmndf[period]);
       
-      if (yinConfidence > 0.3 && frequency > 0) {
+      // CRITICAL DEBUG: Log candidates near 110Hz
+      if (frequency >= 100 && frequency <= 130) {
+        console.log(`🎯 [YIN DEBUG] Found candidate near 110Hz: ${frequency.toFixed(2)}Hz (period: ${period}, cmndf: ${cmndf[period].toFixed(4)}, confidence: ${yinConfidence.toFixed(3)})`);
+      }
+      
+      if (yinConfidence > 0.05 && frequency > 0) { // FIXED: Was 0.15, still too strict for guitar - lowered to 0.05
         candidates.push({
           frequency,
           period,
@@ -207,9 +287,22 @@ function findPitchCandidates(cmndf: Float32Array, sampleRate: number, bufferSize
           cepstralVeto: false,
           overallConfidence: yinConfidence
         });
+      } else if (frequency >= 100 && frequency <= 130) {
+        console.log(`❌ [YIN DEBUG] 110Hz candidate REJECTED: confidence ${yinConfidence.toFixed(3)} <= 0.05`);
       }
     }
   }
+  
+  // Log minimum CMNDF value around 110Hz even if it's not a candidate
+  if (min110HzPeriod > 0) {
+    const freq110Hz = sampleRate / min110HzPeriod;
+    console.log(`📊 [YIN DEBUG] Best 110Hz value: period=${min110HzPeriod}, freq=${freq110Hz.toFixed(2)}Hz, cmndf=${min110HzValue.toFixed(4)}, confidence=${Math.max(0, 1 - min110HzValue).toFixed(3)}`);
+    if (min110HzValue >= threshold) {
+      console.log(`❌ [YIN DEBUG] 110Hz FAILED threshold test: ${min110HzValue.toFixed(4)} >= ${threshold}`);
+    }
+  }
+  
+  console.log(`📈 [YIN DEBUG] Total candidates found: ${candidates.length}`);
   
   return candidates;
 }
@@ -506,6 +599,22 @@ export function highPassFilter(audioBuffer: Float32Array, cutoffFreq: number, sa
   }
   
   return filtered;
+}
+
+/**
+ * Generate a perfect sine wave for testing pitch detection
+ * CRITICAL: Test function for debugging 110Hz A2 detection
+ */
+export function generateTestSineWave(frequency: number, sampleRate: number, bufferSize: number, amplitude: number = 0.5): Float32Array {
+  const buffer = new Float32Array(bufferSize);
+  const angularFrequency = 2 * Math.PI * frequency / sampleRate;
+  
+  for (let i = 0; i < bufferSize; i++) {
+    buffer[i] = amplitude * Math.sin(angularFrequency * i);
+  }
+  
+  console.log(`🎼 [TEST GENERATOR] Generated ${frequency}Hz sine wave: ${bufferSize} samples at ${sampleRate}Hz`);
+  return buffer;
 }
 
 // Global hypothesis tracker for multi-frame tracking

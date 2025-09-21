@@ -29,6 +29,18 @@ export function frequencyToNote(frequency: number, referenceA: number = 440): No
   
   const noteName = NOTE_NAMES[noteIndex];
   
+  // CRITICAL DEBUG: Log 110Hz note mapping calculation
+  if (frequency >= 105 && frequency <= 115) {
+    console.log(`🎵 [110Hz NOTE DEBUG] ${frequency.toFixed(2)}Hz mapping:
+      - semitonesFromA4: ${semitonesFromA4.toFixed(3)}
+      - roundedSemitones: ${roundedSemitones}
+      - totalSemitones: ${totalSemitones}
+      - noteIndex: ${noteIndex} (${NOTE_NAMES[noteIndex]})
+      - octave: ${octave}
+      - cents: ${cents.toFixed(1)}
+      - RESULT: ${noteName}${octave} (Expected: A2)`);
+  }
+  
   return {
     name: noteName,
     octave,

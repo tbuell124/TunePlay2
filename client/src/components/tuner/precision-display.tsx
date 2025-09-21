@@ -9,7 +9,7 @@ export function PrecisionDisplay({ centsOffset, precisionPosition, isInTune }: P
     <div className="w-full max-w-sm space-y-4" data-testid="precision-display">
       {/* Cents display */}
       <div className="text-center">
-        <div className="text-4xl font-bold font-mono" data-testid="text-cents-offset">
+        <div className="text-xl font-bold font-mono" data-testid="text-cents-offset" style={{fontSize: 'clamp(1rem, 4vw, 1.5rem)'}}>
           {centsOffset > 0 ? "+" : ""}{Math.round(centsOffset)}¢
         </div>
         <div className="text-sm text-muted-foreground">cents from target</div>

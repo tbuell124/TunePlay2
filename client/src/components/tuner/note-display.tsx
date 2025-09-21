@@ -7,14 +7,11 @@ interface NoteDisplayProps {
 export function NoteDisplay({ noteName, octave, frequency }: NoteDisplayProps) {
   return (
     <div className="text-center space-y-2">
-      <div className="text-8xl font-bold tracking-tight" data-testid="text-note-name">
+      <div className="text-5xl font-bold tracking-normal" data-testid="text-note-name" style={{fontSize: 'clamp(2.5rem, 8vw, 3rem)'}}>
         {noteName}
       </div>
-      <div className="text-2xl text-muted-foreground font-mono" data-testid="text-octave">
+      <div className="text-base text-muted-foreground font-mono" data-testid="text-octave" style={{fontSize: 'clamp(0.875rem, 3vw, 1rem)'}}>
         {octave ? `${octave}${getOrdinal(octave)} Octave` : ""}
-      </div>
-      <div className="text-lg text-muted-foreground" data-testid="text-frequency">
-        {frequency.toFixed(2)} Hz
       </div>
     </div>
   );

@@ -26,7 +26,7 @@ export default function TunerPage() {
   const isInTune = Math.abs(centsOffset) <= 2;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-8 relative overflow-hidden mobile-optimized mobile-text-unselectable">
+    <div className="h-screen w-screen flex flex-col relative overflow-hidden mobile-optimized mobile-text-unselectable">
       {/* Enhanced particle system with tuning-responsive visual feedback */}
       <ParticleSystem
         centsOffset={centsOffset}
@@ -35,29 +35,43 @@ export default function TunerPage() {
         currentNote={currentNote?.name}
       />
       
-      {/* Minimal dual-scroll interface */}
-      <div className="w-full max-w-4xl space-y-8 relative z-10 mobile-scroll-container">
-        {/* Top scroll: Fast-moving precision tuning */}
-        <PrecisionScroll
-          centsOffset={centsOffset}
-          isInTune={isInTune}
-          confidence={confidence}
-        />
+      {/* Clean, focused tuning interface */}
+      <div className="w-full h-full flex flex-col relative z-10 mobile-scroll-container">
+        {/* Main content area - Target Note Display */}
+        <div className="flex-1 flex items-center justify-center">
+          <NoteScroll
+            currentNote={currentNote}
+            frequency={frequency}
+            confidence={confidence}
+          />
+        </div>
         
-        {/* Bottom scroll: Slower-moving note detection */}
-        <NoteScroll
-          currentNote={currentNote}
-          frequency={frequency}
-          confidence={confidence}
-        />
+        {/* Tuning Status - +/- indicators below target note */}
+        {confidence > 0.3 && (
+          <div className="flex-shrink-0 flex items-center justify-center py-8">
+            <div className={`text-center transition-all duration-300`}>
+              <div 
+                className={`text-2xl font-bold tracking-wide ${
+                  isInTune 
+                    ? 'text-primary' 
+                    : 'text-muted-foreground'
+                }`}
+                data-testid="tuning-status"
+                style={{ fontSize: 'clamp(1.5rem, 5vw, 2.5rem)' }}
+              >
+                {isInTune ? 'IN TUNE' : `${Math.round(centsOffset)}¢ ${centsOffset > 0 ? 'SHARP' : 'FLAT'}`}
+              </div>
+            </div>
+          </div>
+        )}
         
-        {/* Single central pin overlaying both scrolls */}
-        <div 
-          className={`fixed-central-pin mobile-optimized ${isInTune ? 'in-tune-pin' : ''} ${currentNote ? 'note-detected' : ''}`} 
-          data-testid="central-pin"
-        >
-          <div className="pin-indicator" />
-          <div className="pin-glow" />
+        {/* Center Tick System - Visual feedback for in-tune state */}
+        <div className="flex-shrink-0 h-20 flex items-center justify-center pb-4">
+          <PrecisionScroll
+            centsOffset={centsOffset}
+            isInTune={isInTune}
+            confidence={confidence}
+          />
         </div>
       </div>
       
@@ -67,24 +81,9 @@ export default function TunerPage() {
           adSlot="tuner-bottom-banner"
           adFormat="auto"
           enableLazyLoad={true}
-          className="max-w-4xl mx-auto"
+          className="w-full"
         />
       </div>
-      
-      {/* Subtle status indicator at bottom - repositioned above ad */}
-      {confidence > 0.3 && (
-        <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-20 mobile-optimized" style={{ marginBottom: 'calc(var(--safe-area-inset-bottom) + 1rem)' }}>
-          <div className={`px-6 py-3 rounded-full backdrop-blur-md transition-all duration-300 shadow-lg ${
-            isInTune 
-              ? 'bg-primary/20 text-primary border border-primary/40 shadow-primary/20' 
-              : 'bg-primary/10 text-primary/80 border border-primary/20'
-          }`}>
-            <span className="text-sm font-medium tracking-wide">
-              {isInTune ? 'IN TUNE' : `${Math.round(centsOffset)}¢ ${centsOffset > 0 ? 'SHARP' : 'FLAT'}`}
-            </span>
-          </div>
-        </div>
-      )}
       
       {/* Mic permission prompt if needed */}
       {!permissionGranted && (
