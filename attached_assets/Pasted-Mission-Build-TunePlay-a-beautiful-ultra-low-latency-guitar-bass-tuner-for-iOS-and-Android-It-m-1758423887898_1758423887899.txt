@@ -1,0 +1,365 @@
+Mission
+Build TunePlay: a beautiful, ultra-low-latency guitar & bass tuner for iOS and Android. It must be fast, accurate, intuitive, and privacy-preserving (all audio stays on-device). Aim for a premium, modern feel with delightful micro-interactions, accessible controls, and zero-friction onboarding.
+Role
+You are a senior mobile product engineer. Deliver a production-ready app with clean architecture, high test coverage, measurable performance targets, and CI/CD.
+
+Success Criteria (Definition of Awesome)
+End-to-end latency (mic → pitch → UI update): ≤ 20–30 ms on mid-range devices.
+
+
+Pitch accuracy: ± 0.1 semitone (≤ 10 cents); display resolution 1 cent.
+
+
+Robust in real rooms: handles HVAC hum, speech, moderate noise (SNR ≥ 10 dB).
+
+
+Battery/CPU: sustained CPU < 25% on modern devices; no thermal throttling in 10-minute session.
+
+
+Cold start: splash → active tuning UI ≤ 1.5 s.
+
+
+Privacy: no audio leaves device; telemetry opt-in; compliant with GDPR/CCPA.
+
+
+Accessibility: VoiceOver/TalkBack, Dynamic Type, haptic guidance, high-contrast colors.
+
+
+App Store/Play compliance with clear mic-use purpose strings.
+
+
+
+Platforms & Tech
+Mobile: iOS 16+ and Android 10+.
+
+
+Recommended cross-platform: Flutter (Dart) with platform channels for audio; or React Native + native audio modules. If you choose native-first: Swift/SwiftUI (iOS) + Kotlin/Jetpack Compose (Android). Pick one path and state why.
+
+
+Audio:
+
+
+iOS: AVAudioEngine with AVAudioSessionCategoryPlayAndRecord (low-latency I/O), 44.1k/48kHz, 16-bit, input HW buffer 128–256 frames.
+
+
+Android: AAudio/Oboe low-latency path or OpenSL ES fallback; 44.1k/48kHz; buffer 128–256 frames.
+
+
+DSP (on-device only; no server): fixed-point or float32 pipeline using Accelerate/vDSP (iOS) and NEON/FFT library (Android) or a shared C++ core via FFI/JNI.
+
+
+
+Core Features
+Instant Tuner
+
+
+Big, centered note name (A♭, E, etc.) with octave.
+
+
+Cents needle with smooth but snappy motion; subtle spring easing.
+
+
+Two rails UI:
+
+
+Precision band: ±25 cents high-resolution slider under a fixed “IN TUNE” marker.
+
+
+Context band: shows the nearby notes (previous/next semitone) to help users approach target.
+
+
+Haptics & color feedback:
+
+
+Flat = cool tone; sharp = warm tone; snap to green + haptic when within ±2 cents.
+
+
+Reference A calibration: 432–445 Hz (default 440 Hz).
+
+
+Auto/Manual string mode: auto detects note; manual lets user pick string (E-A-D-G-B-E for guitar; E-A-D-G for bass).
+
+
+Drop/alt tunings presets (e.g., Drop D, DADGAD, Half-step down).
+
+
+Noise gate + autocut: ignores ultra-short transients; requires stable confidence window (e.g., 80 ms).
+
+
+Intonation & Setup Tools (Phase 2)
+
+
+Sustain meter (decay time readout).
+
+
+Strobe overlay (optional pro view).
+
+
+Harmonic/12th-fret compare helper.
+
+
+Learning & Accessibility
+
+
+Tone guide (optional sine reference).
+
+
+Haptic-only mode (low-vision practice).
+
+
+Offline-first: works fully without network.
+
+
+
+DSP Specification
+Algorithms:
+
+
+Primary: YIN or McLeod Pitch Method (MPM) (choose and justify).
+
+
+Fallback/Veto: cepstrum or AMDF to reduce octave errors.
+
+
+Confidence metric: expose 0–1; UI only “locks” note when confidence > threshold with hysteresis.
+
+
+Pre-processing:
+
+
+High-pass around 50–70 Hz to reject rumble; optional notch at mains hum (50/60 Hz); soft limiter.
+
+
+Windows & Frames:
+
+
+2048-sample FFT for visualization; 1024/2048 analysis with 50% overlap; benchmark alternatives.
+
+
+Frequency to note mapping:
+
+
+A4 reference configurable; equal-temperament; return: {noteIndex, centsOffset, exactHz, confidence}.
+
+
+Performance:
+
+
+Single allocation for working buffers; reuse ring buffers; avoid ARC/GC churn.
+
+
+SIMD optimizations where available; measure on mid-tier devices.
+
+
+
+UX & Visual Design
+Visual style: clean, modern, minimal. Large typography, generous spacing, soft shadows, subtle gradients. Dark mode first, light mode supported.
+
+
+Home = Tuner (no friction). If mic permission missing, show a single Allow Microphone callout with “Why we need this” link.
+
+
+Micro-interactions: needle easing, gentle pulse when “in tune,” quick vibration tick on lock.
+
+
+Status chips: A=440, Alt Tuning, Noise Gate, Mic Level.
+
+
+Empty states: show “Play a single note to begin.”
+
+
+Animations: 60 fps target; avoid jank; disable when reduced motion is enabled.
+
+
+Copy tone: friendly, concise. Example:
+
+
+Title: “In Tune”
+
+
+Subtitle: “You’re within 2 cents”
+
+
+Alert (permission): “We only process audio on your device. Nothing is recorded or uploaded.”
+
+
+
+Privacy, Security & Compliance
+On-device processing only; no raw audio storage.
+
+
+Telemetry: off by default; if enabled, collect anonymous device metrics (FPS, CPU %, buffer underruns) — no audio. Provide a plain-language privacy sheet. GDPR/CCPA controls (export/delete). No COPPA audience targeting.
+
+
+Permissions:
+
+
+iOS NSMicrophoneUsageDescription with clear rationale.
+
+
+Android RECORD_AUDIO runtime permission, fallback UX if denied.
+
+
+
+Architecture
+Layers:
+
+
+Audio I/O (platform-native) → DSP Core (C++ or Dart/Rust with FFI) → Pitch Engine (note mapping, confidence) → View Model (state, smoothing, hysteresis) → UI.
+
+
+State Management:
+
+
+Flutter: Riverpod/Bloc. React Native: Zustand/Redux. Native: ObservableObject/StateFlow.
+
+
+Smoothing/Hysteresis:
+
+
+Kalman or exponential smoothing for cents; “lock” with enter/exit thresholds to avoid flicker.
+
+
+Config:
+
+
+Persistent settings: A-ref, tuning preset, color theme, haptic on/off, noise gate level.
+
+
+
+Performance & Quality Targets
+Jank: dropped frames < 1% during continuous play.
+
+
+Garbage/ARC: zero per-frame allocations in DSP path.
+
+
+Startup: first meaningful UI ≤ 1.5 s; mic active ≤ 300 ms later.
+
+
+Testing:
+
+
+Unit tests for note mapping, tuning presets, A-ref.
+
+
+Golden tests for UI states.
+
+
+Instrumentation tests for permission flows.
+
+
+DSP tests with synthetic tones (40–1,200 Hz) + noisy mixtures; verify cents error distribution (median < 3 cents).
+
+
+
+CI/CD & Tooling
+CI: Lint, unit/UI tests, static analysis, size budgets, performance smoke (playback fixture), artifacts.
+
+
+CD: Fastlane workflows for TestFlight/Internal Testing and Play Internal App Sharing.
+
+
+Crash reporting: Sentry/Firebase (no audio in logs).
+
+
+Monitoring: basic performance counters behind opt-in.
+
+
+
+Deliverables
+Tech brief (1–2 pages): chosen stack, rationale, risks.
+
+
+Clickable design prototype (Figma or built-in demo screen): tuner screen, permission state, settings.
+
+
+App: production-ready codebase with README (run, build, test).
+
+
+Automated tests + test tones fixtures.
+
+
+Performance report: latency, CPU, battery across 3 devices (low/mid/high).
+
+
+Store-ready assets: icons, screenshots, privacy labels, permission copy.
+
+
+
+Milestones
+M0 – Spike (2–3 days): prove low-latency audio I/O + stable frequency estimate; dump Hz to console; measure latency.
+
+
+M1 – Core Tuner: pitch → note mapping → precision/context bands; basic smoothing; haptics; alt tunings; A-ref.
+
+
+M2 – Robustness: noise gate, confidence/veto, octave error reduction; accessibility.
+
+
+M3 – Polish: animations, dark/light themes, localization scaffolding (EN first), settings.
+
+
+M4 – QA & Launch: automated tests, privacy settings, crash & perf hooks, app store metadata.
+
+
+
+Acceptance Tests (Examples)
+Play 110 Hz (A2): UI locks to A, cents ±2 within 300 ms.
+
+
+Sweep 80→120 Hz in 4 s: needle is smooth, no oscillatory overshoot; never mislabels adjacent note > 500 ms.
+
+
+Background TV noise (SNR ~10 dB): tuner still locks within 600 ms when note is sustained.
+
+
+VoiceOver reads note name and offset; haptic indicates “in tune.”
+
+
+Toggle to Drop D: low string target updates instantly and displays correctly.
+
+
+
+Non-Goals (for v1)
+No chord detection, no backing tracks, no social features.
+
+
+No cloud accounts; no remote storage.
+
+
+
+Project Structure (suggested)
+/app
+  /audio          # platform audio I/O + buffering
+  /dsp            # YIN/MPM, cepstrum, utils (C++ or Dart/Rust)
+  /engine         # note mapping, smoothing, hysteresis, confidence
+  /ui             # screens, components, themes
+  /state          # view models / stores
+  /tests          # unit + golden + instrumentation + fixtures
+  /assets         # icons, lottie (optional), sounds (tone guide)
+
+
+What to Decide & Report Back
+Chosen stack (Flutter vs RN vs native) and why, with measured I/O latency on at least one iOS and one Android device/simulator.
+
+
+Selected pitch algorithm(s), confidence strategy, smoothing constants.
+
+
+Buffer sizes and their measured impact on latency and stability.
+
+
+
+Style & Branding Notes
+Friendly, musical, modern.
+
+
+Color semantics: flat (left) vs sharp (right). In-tune = green + soft haptic.
+
+
+Typography: large, legible; support Dynamic Type / font scaling.
+
+
+
+Build TunePlay accordingly and provide: source code, setup docs, test data, a short performance write-up, and store-submission checklist. Deliver the M0 spike within the same project with a flag to switch between “Spike” and “App” builds for benchmarking.
