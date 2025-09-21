@@ -1,169 +1,87 @@
-import { useState, useEffect } from "react";
-import { Settings } from "lucide-react";
-import { NoteDisplay } from "@/components/tuner/note-display";
-import { TuningMeter } from "@/components/tuner/tuning-meter";
-import { PrecisionDisplay } from "@/components/tuner/precision-display";
-import { TuningStatus } from "@/components/tuner/tuning-status";
-import { StringSelector } from "@/components/tuner/string-selector";
-import { SettingsModal } from "@/components/tuner/settings-modal";
-import { PermissionModal } from "@/components/tuner/permission-modal";
-import { EmptyState } from "@/components/tuner/empty-state";
+import { useEffect } from "react";
+import { PrecisionScroll } from "@/components/tuner/precision-scroll";
+import { NoteScroll } from "@/components/tuner/note-scroll";
 import { useAudioProcessor } from "@/hooks/use-audio-processor";
 import { usePitchDetector } from "@/hooks/use-pitch-detector";
 import { useTunerSettings } from "@/hooks/use-tuner-settings";
 
 export default function TunerPage() {
-  const [showSettings, setShowSettings] = useState(false);
-  const [showPermissionModal, setShowPermissionModal] = useState(false);
-  const [isAutoMode, setIsAutoMode] = useState(true);
-  
-  const { settings, updateSettings } = useTunerSettings();
+  const { settings } = useTunerSettings();
   const { audioStream, permissionGranted, requestPermission, isListening } = useAudioProcessor();
   const { currentNote, centsOffset, confidence, frequency } = usePitchDetector(audioStream, settings);
 
   useEffect(() => {
-    // Check microphone permission on app load
+    // Automatically request microphone permission on app load
     if (!permissionGranted) {
-      const timer = setTimeout(() => setShowPermissionModal(true), 1000);
-      return () => clearTimeout(timer);
+      requestPermission();
     }
-  }, [permissionGranted]);
+  }, [permissionGranted, requestPermission]);
 
-  const handlePermissionRequest = async () => {
-    setShowPermissionModal(false);
-    await requestPermission();
-  };
-
-  const toggleMode = () => {
-    setIsAutoMode(!isAutoMode);
-  };
-
-  const getTuningStatus = () => {
-    if (!currentNote || confidence < 0.5) return "No signal detected";
-    if (Math.abs(centsOffset) <= 2) return "In Tune";
-    if (centsOffset < -2) return "Slightly Flat";
-    return "Slightly Sharp";
-  };
-
-  const getNeedleRotation = () => {
-    // Convert cents to degrees (-45 to +45 degrees for -25 to +25 cents)
-    const clampedCents = Math.max(-25, Math.min(25, centsOffset));
-    return (clampedCents / 25) * 45;
-  };
-
-  const getPrecisionPosition = () => {
-    // Convert cents to percentage position (0% to 100% for -25 to +25 cents)
-    const clampedCents = Math.max(-25, Math.min(25, centsOffset));
-    return ((clampedCents + 25) / 50) * 100;
-  };
-
-  if (!permissionGranted && showPermissionModal) {
-    return (
-      <PermissionModal
-        onRequestPermission={handlePermissionRequest}
-        onClose={() => setShowPermissionModal(false)}
-      />
-    );
-  }
-
-  const showTunerInterface = isListening && currentNote && confidence >= 0.3;
+  const isInTune = Math.abs(centsOffset) <= 2;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* Header - Always visible */}
-      <header className="flex items-center justify-between p-4 bg-card border-b border-border">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-            <span className="text-primary-foreground font-bold text-lg">T</span>
-          </div>
-          <h1 className="text-xl font-semibold">TunePlay</h1>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 px-2 py-1 bg-muted rounded-md text-xs text-muted-foreground">
-            <span data-testid="reference-freq">A={settings.referenceA}</span>
-          </div>
-          <div className="flex items-center gap-1 px-2 py-1 bg-muted rounded-md text-xs text-muted-foreground">
-            <span data-testid="current-tuning">{settings.tuningPreset.name}</span>
-          </div>
-          <button
-            data-testid="button-settings"
-            className="p-2 hover:bg-muted rounded-lg transition-colors"
-            onClick={() => setShowSettings(true)}
-          >
-            <Settings className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
-      {showTunerInterface ? (
-        <>
-          {/* Main Tuner Interface */}
-          <main className="flex-1 flex flex-col items-center justify-center p-6 space-y-8">
-            <NoteDisplay
-              noteName={currentNote.name}
-              octave={currentNote.octave}
-              frequency={frequency}
-            />
-            
-            <TuningMeter
-              needleRotation={getNeedleRotation()}
-              isInTune={Math.abs(centsOffset) <= 2}
-            />
-            
-            <PrecisionDisplay
-              centsOffset={centsOffset}
-              precisionPosition={getPrecisionPosition()}
-              isInTune={Math.abs(centsOffset) <= 2}
-            />
-            
-            <TuningStatus
-              status={getTuningStatus()}
-              confidence={confidence}
-            />
-          </main>
-
-          {/* Bottom Controls */}
-          <footer className="p-4 space-y-4 bg-card border-t border-border">
-            <StringSelector
-              tuningPreset={settings.tuningPreset}
-              selectedString={settings.selectedString}
-              onStringSelect={(string) => updateSettings({ selectedString: string })}
-              isAutoMode={isAutoMode}
-            />
-            
-            <div className="flex gap-2">
-              <button
-                data-testid="button-toggle-mode"
-                className={`flex-1 h-12 rounded-lg font-medium transition-opacity ${
-                  isAutoMode
-                    ? "bg-primary text-primary-foreground hover:opacity-90"
-                    : "bg-muted text-foreground hover:bg-accent"
-                }`}
-                onClick={toggleMode}
-              >
-                {isAutoMode ? "Auto Mode" : "Manual Mode"}
-              </button>
-              <button
-                data-testid="button-tuning-presets"
-                className="flex-1 h-12 bg-muted text-foreground rounded-lg font-medium hover:bg-accent transition-colors"
-                onClick={() => setShowSettings(true)}
-              >
-                {settings.tuningPreset.name}
-              </button>
-            </div>
-          </footer>
-        </>
-      ) : (
-        <EmptyState />
-      )}
-
-      {showSettings && (
-        <SettingsModal
-          settings={settings}
-          onUpdateSettings={updateSettings}
-          onClose={() => setShowSettings(false)}
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-8">
+      {/* Minimal dual-scroll interface */}
+      <div className="w-full max-w-4xl space-y-8 relative">
+        {/* Top scroll: Fast-moving precision tuning */}
+        <PrecisionScroll
+          centsOffset={centsOffset}
+          isInTune={isInTune}
+          confidence={confidence}
         />
+        
+        {/* Bottom scroll: Slower-moving note detection */}
+        <NoteScroll
+          currentNote={currentNote}
+          frequency={frequency}
+          confidence={confidence}
+        />
+        
+        {/* Single central pin overlaying both scrolls */}
+        <div 
+          className={`fixed-central-pin ${isInTune ? 'in-tune-pin' : ''} ${currentNote ? 'note-detected' : ''}`} 
+          data-testid="central-pin"
+        >
+          <div className="pin-indicator" />
+          <div className="pin-glow" />
+        </div>
+      </div>
+      
+      {/* Subtle status indicator at bottom */}
+      {confidence > 0.3 && (
+        <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2">
+          <div className={`px-4 py-2 rounded-full backdrop-blur-md transition-all duration-300 ${
+            isInTune 
+              ? 'bg-green-500/20 text-green-400 border border-green-400/30' 
+              : 'bg-white/10 text-white/70 border border-white/20'
+          }`}>
+            <span className="text-sm font-medium">
+              {isInTune ? 'IN TUNE' : `${Math.round(centsOffset)}¢ ${centsOffset > 0 ? 'SHARP' : 'FLAT'}`}
+            </span>
+          </div>
+        </div>
+      )}
+      
+      {/* Mic permission prompt if needed */}
+      {!permissionGranted && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" data-testid="permission-prompt">
+          <div className="bg-card/90 backdrop-blur-xl rounded-2xl p-8 max-w-sm w-full text-center space-y-4">
+            <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto">
+              <div className="w-8 h-8 bg-primary rounded-full animate-pulse" />
+            </div>
+            <h3 className="text-lg font-semibold">Microphone Access</h3>
+            <p className="text-sm text-muted-foreground">
+              Allow microphone access to start tuning
+            </p>
+            <button
+              data-testid="button-allow-microphone"
+              className="w-full h-12 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
+              onClick={requestPermission}
+            >
+              Enable Microphone
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

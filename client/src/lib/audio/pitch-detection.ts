@@ -4,49 +4,80 @@ export interface PitchResult {
 }
 
 /**
- * Autocorrelation-based pitch detection algorithm
- * Inspired by YIN algorithm for robust fundamental frequency estimation
+ * Enhanced pitch detection algorithm with fundamental frequency emphasis
+ * Uses YIN-style autocorrelation with harmonic suppression for musical notes
  */
 export function detectPitch(audioBuffer: Float32Array, sampleRate: number): PitchResult {
   const bufferSize = audioBuffer.length;
-  const autocorrelation = new Float32Array(bufferSize);
   
-  // Calculate autocorrelation
-  for (let lag = 0; lag < bufferSize; lag++) {
+  // Apply high-pass filter to remove low-frequency noise
+  const filteredBuffer = highPassFilter(audioBuffer, 20, sampleRate);
+  
+  // Calculate YIN-style difference function (better than basic autocorrelation)
+  const difference = new Float32Array(bufferSize / 2);
+  
+  // Calculate squared difference function
+  for (let tau = 1; tau < bufferSize / 2; tau++) {
     let sum = 0;
-    for (let i = 0; i < bufferSize - lag; i++) {
-      sum += audioBuffer[i] * audioBuffer[i + lag];
+    for (let i = 0; i < bufferSize / 2; i++) {
+      const delta = filteredBuffer[i] - filteredBuffer[i + tau];
+      sum += delta * delta;
     }
-    autocorrelation[lag] = sum;
+    difference[tau] = sum;
   }
   
-  // Find the fundamental frequency
-  const minPeriod = Math.floor(sampleRate / 800); // Highest frequency ~800Hz
-  const maxPeriod = Math.floor(sampleRate / 80);  // Lowest frequency ~80Hz
+  // Calculate cumulative mean normalized difference function (CMNDF)
+  const cmndf = new Float32Array(bufferSize / 2);
+  cmndf[0] = 1;
+  
+  for (let tau = 1; tau < bufferSize / 2; tau++) {
+    let sum = 0;
+    for (let j = 1; j <= tau; j++) {
+      sum += difference[j];
+    }
+    cmndf[tau] = difference[tau] / (sum / tau);
+  }
+  
+  // Find fundamental frequency - optimized range for guitar/bass tuning
+  const minPeriod = Math.floor(sampleRate / 800);  // ~800Hz max (covers guitar harmonics)
+  const maxPeriod = Math.floor(sampleRate / 40);   // ~40Hz min (covers bass notes)
   
   let bestPeriod = 0;
-  let bestCorrelation = 0;
+  let bestValue = 1.0;
+  const threshold = 0.15; // YIN threshold for fundamental detection
   
+  // Find the first period that drops below threshold (indicates fundamental)
   for (let period = minPeriod; period < Math.min(maxPeriod, bufferSize / 2); period++) {
-    const correlation = autocorrelation[period];
-    
-    if (correlation > bestCorrelation) {
-      bestCorrelation = correlation;
-      bestPeriod = period;
+    if (cmndf[period] < threshold && cmndf[period] < bestValue) {
+      // Check if this is a local minimum
+      if ((period === minPeriod || cmndf[period] < cmndf[period - 1]) &&
+          (period >= bufferSize / 2 - 1 || cmndf[period] < cmndf[period + 1])) {
+        bestValue = cmndf[period];
+        bestPeriod = period;
+      }
     }
   }
   
-  // Calculate confidence based on the strength of the correlation
-  const energy = autocorrelation[0];
-  const confidence = energy > 0 ? Math.min(bestCorrelation / energy, 1) : 0;
+  // If no fundamental found below threshold, use the global minimum
+  if (bestPeriod === 0) {
+    for (let period = minPeriod; period < Math.min(maxPeriod, bufferSize / 2); period++) {
+      if (cmndf[period] < bestValue) {
+        bestValue = cmndf[period];
+        bestPeriod = period;
+      }
+    }
+  }
   
-  // Apply noise gate
-  if (confidence < 0.1 || bestPeriod === 0) {
+  // Calculate confidence (inverted CMNDF value)
+  const confidence = Math.max(0, 1 - bestValue);
+  
+  // Apply noise gate with improved threshold
+  if (confidence < 0.3 || bestPeriod === 0) {
     return { frequency: 0, confidence: 0 };
   }
   
-  // Parabolic interpolation for more accurate frequency
-  const frequency = parabolicInterpolation(autocorrelation, bestPeriod, sampleRate);
+  // Enhanced parabolic interpolation for more accurate frequency
+  const frequency = enhancedParabolicInterpolation(cmndf, bestPeriod, sampleRate);
   
   return {
     frequency: frequency > 0 ? frequency : 0,
@@ -55,7 +86,38 @@ export function detectPitch(audioBuffer: Float32Array, sampleRate: number): Pitc
 }
 
 /**
- * Parabolic interpolation to get more accurate frequency estimation
+ * Enhanced parabolic interpolation for YIN algorithm
+ */
+function enhancedParabolicInterpolation(cmndf: Float32Array, peakIndex: number, sampleRate: number): number {
+  if (peakIndex === 0 || peakIndex >= cmndf.length - 1) {
+    return sampleRate / peakIndex;
+  }
+  
+  const y1 = cmndf[peakIndex - 1];
+  const y2 = cmndf[peakIndex];
+  const y3 = cmndf[peakIndex + 1];
+  
+  // For CMNDF, we want the minimum, so we invert the parabolic interpolation
+  const a = (y1 - 2 * y2 + y3) / 2;
+  const b = (y3 - y1) / 2;
+  
+  if (Math.abs(a) < 1e-10) {
+    return sampleRate / peakIndex;
+  }
+  
+  const xOffset = -b / (2 * a);
+  const interpolatedPeriod = peakIndex + xOffset;
+  
+  // Ensure the interpolated period is within reasonable bounds
+  if (interpolatedPeriod <= 0 || interpolatedPeriod > cmndf.length) {
+    return sampleRate / peakIndex;
+  }
+  
+  return sampleRate / interpolatedPeriod;
+}
+
+/**
+ * Legacy parabolic interpolation (kept for compatibility)
  */
 function parabolicInterpolation(autocorr: Float32Array, peakIndex: number, sampleRate: number): number {
   if (peakIndex === 0 || peakIndex >= autocorr.length - 1) {
