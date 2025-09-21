@@ -66,13 +66,11 @@ export default function TunerPage() {
     );
   }
 
-  if (!isListening || !currentNote || confidence < 0.3) {
-    return <EmptyState />;
-  }
+  const showTunerInterface = isListening && currentNote && confidence >= 0.3;
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* Header */}
+      {/* Header - Always visible */}
       <header className="flex items-center justify-between p-4 bg-card border-b border-border">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
@@ -98,61 +96,67 @@ export default function TunerPage() {
         </div>
       </header>
 
-      {/* Main Tuner Interface */}
-      <main className="flex-1 flex flex-col items-center justify-center p-6 space-y-8">
-        <NoteDisplay
-          noteName={currentNote.name}
-          octave={currentNote.octave}
-          frequency={frequency}
-        />
-        
-        <TuningMeter
-          needleRotation={getNeedleRotation()}
-          isInTune={Math.abs(centsOffset) <= 2}
-        />
-        
-        <PrecisionDisplay
-          centsOffset={centsOffset}
-          precisionPosition={getPrecisionPosition()}
-          isInTune={Math.abs(centsOffset) <= 2}
-        />
-        
-        <TuningStatus
-          status={getTuningStatus()}
-          confidence={confidence}
-        />
-      </main>
+      {showTunerInterface ? (
+        <>
+          {/* Main Tuner Interface */}
+          <main className="flex-1 flex flex-col items-center justify-center p-6 space-y-8">
+            <NoteDisplay
+              noteName={currentNote.name}
+              octave={currentNote.octave}
+              frequency={frequency}
+            />
+            
+            <TuningMeter
+              needleRotation={getNeedleRotation()}
+              isInTune={Math.abs(centsOffset) <= 2}
+            />
+            
+            <PrecisionDisplay
+              centsOffset={centsOffset}
+              precisionPosition={getPrecisionPosition()}
+              isInTune={Math.abs(centsOffset) <= 2}
+            />
+            
+            <TuningStatus
+              status={getTuningStatus()}
+              confidence={confidence}
+            />
+          </main>
 
-      {/* Bottom Controls */}
-      <footer className="p-4 space-y-4 bg-card border-t border-border">
-        <StringSelector
-          tuningPreset={settings.tuningPreset}
-          selectedString={settings.selectedString}
-          onStringSelect={(string) => updateSettings({ selectedString: string })}
-          isAutoMode={isAutoMode}
-        />
-        
-        <div className="flex gap-2">
-          <button
-            data-testid="button-toggle-mode"
-            className={`flex-1 h-12 rounded-lg font-medium transition-opacity ${
-              isAutoMode
-                ? "bg-primary text-primary-foreground hover:opacity-90"
-                : "bg-muted text-foreground hover:bg-accent"
-            }`}
-            onClick={toggleMode}
-          >
-            {isAutoMode ? "Auto Mode" : "Manual Mode"}
-          </button>
-          <button
-            data-testid="button-tuning-presets"
-            className="flex-1 h-12 bg-muted text-foreground rounded-lg font-medium hover:bg-accent transition-colors"
-            onClick={() => setShowSettings(true)}
-          >
-            {settings.tuningPreset.name}
-          </button>
-        </div>
-      </footer>
+          {/* Bottom Controls */}
+          <footer className="p-4 space-y-4 bg-card border-t border-border">
+            <StringSelector
+              tuningPreset={settings.tuningPreset}
+              selectedString={settings.selectedString}
+              onStringSelect={(string) => updateSettings({ selectedString: string })}
+              isAutoMode={isAutoMode}
+            />
+            
+            <div className="flex gap-2">
+              <button
+                data-testid="button-toggle-mode"
+                className={`flex-1 h-12 rounded-lg font-medium transition-opacity ${
+                  isAutoMode
+                    ? "bg-primary text-primary-foreground hover:opacity-90"
+                    : "bg-muted text-foreground hover:bg-accent"
+                }`}
+                onClick={toggleMode}
+              >
+                {isAutoMode ? "Auto Mode" : "Manual Mode"}
+              </button>
+              <button
+                data-testid="button-tuning-presets"
+                className="flex-1 h-12 bg-muted text-foreground rounded-lg font-medium hover:bg-accent transition-colors"
+                onClick={() => setShowSettings(true)}
+              >
+                {settings.tuningPreset.name}
+              </button>
+            </div>
+          </footer>
+        </>
+      ) : (
+        <EmptyState />
+      )}
 
       {showSettings && (
         <SettingsModal
