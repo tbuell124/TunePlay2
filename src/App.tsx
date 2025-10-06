@@ -2,7 +2,7 @@ import React from 'react';
 import {SafeAreaView, StatusBar, StyleSheet} from 'react-native';
 import PrivacyBootstrap from './components/PrivacyBootstrap';
 import { PrivacyProvider } from './providers/PrivacyProvider';
-import TunerScreen from './views/TunerScreen';
+import StartupFlow from './views/StartupFlow';
 import {palette} from './theme';
 
 const App: React.FC = () => {
@@ -10,7 +10,7 @@ const App: React.FC = () => {
     <PrivacyProvider>
       <SafeAreaView style={styles.safeArea}>
         <StatusBar barStyle="light-content" />
-        <TunerScreen />
+        <StartupFlow />
         <PrivacyBootstrap />
       </SafeAreaView>
     </PrivacyProvider>

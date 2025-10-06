@@ -83,6 +83,14 @@ yarn lint
 yarn format
 ```
 
+### Runtime permissions & haptics
+
+- Microphone access is requested at launch using `react-native-permissions`. Ensure the native
+  projects declare `NSMicrophoneUsageDescription` (iOS) and `RECORD_AUDIO` with the low-latency audio
+  performance attributes (Android) before building store binaries.
+- Tactile guidance is delivered via `react-native-haptic-feedback`. No manual native configuration is
+  required beyond running `pod install` once the iOS project is generated.
+
 ## Repo conventions
 
 - Do not add binary image assets (PNG, JPG, etc.). Create vector artwork directly in code using

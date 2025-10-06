@@ -8,10 +8,15 @@ import {
   stopEngine
 } from '../services/audio/native';
 
-export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void) {
+export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, enabled = true) {
   const appState = useRef(AppState.currentState);
 
   useEffect(() => {
+    if (!enabled) {
+      stopEngine();
+      return undefined;
+    }
+
     let isMounted = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -52,5 +57,5 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void) 
       subscription.remove();
       stopEngine();
     };
-  }, [onFrames]);
+  }, [enabled, onFrames]);
 }
