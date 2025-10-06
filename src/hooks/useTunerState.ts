@@ -49,7 +49,7 @@ const INITIAL_STATE: TunerVisualState = {
 
 type ConfidenceBand = 'locked' | 'near' | 'far';
 
-export function useTunerState() {
+export function useTunerState(enabled = true) {
   const [state, setState] = useState<TunerVisualState>(INITIAL_STATE);
   const historyRef = useRef<NativeFrame[]>([]);
   const bandRef = useRef<ConfidenceBand>('far');
@@ -124,7 +124,7 @@ export function useTunerState() {
     [colourForBand]
   );
 
-  useNativeAudioEngine(handleFrames);
+  useNativeAudioEngine(handleFrames, enabled);
 
   return state;
 }
