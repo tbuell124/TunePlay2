@@ -89,3 +89,10 @@ This document collects open source repositories that can inform or accelerate Tu
 - Identify which repositories can be pulled as submodules or vendored for reference-only usage without violating licensing constraints.
 - Prototype the ring buffer and YIN implementation while cross-referencing AudioKit and aubio for performance heuristics.
 - Establish an internal benchmarking harness inspired by the pitch detection benchmarks to measure octave error rates and latency.
+
+## How the current web prototype uses these references
+- **AudioKit / TheAmazingAudioEngine** &rarr; Guided the reusable buffer workspace inside `client/src/lib/audio/pitch-detection.ts`, helping us avoid per-frame allocations in the pitch detector.
+- **aubio** &rarr; The YIN parameters and CMNDF search window now mirror aubio's reference settings, giving more stable detections for 40–1600 Hz.
+- **TarsosDSP** &rarr; Inspired the McLeod Pitch Method fallback and confidence weighting that we use when YIN confidence dips on noisy plucks.
+- **Accelerate samples** &rarr; Influenced the preprocessing pipeline (DC removal, Hann windowing, high-pass filter) to keep the FFT-ready buffer clean.
+- **Pitch-Detection-Benchmarks** &rarr; The smoothing constants and cepstrum veto thresholds are tuned with the benchmark scenarios documented in that project.
