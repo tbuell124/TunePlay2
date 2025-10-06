@@ -1,0 +1,23 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="orb" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#3EF7FF" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#2A4DFF" stop-opacity="0.85" />
+      <stop offset="95%" stop-color="#05030F" stop-opacity="1" />
+    </radialGradient>
+    <linearGradient id="trail" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F6F3FF" stop-opacity="0.1" />
+      <stop offset="35%" stop-color="#CBB7FF" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#7C5CFF" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="#050505" />
+  <circle cx="512" cy="512" r="420" fill="url(#orb)" />
+  <path d="M240 580 C 360 520, 420 360, 600 370 C 700 380, 820 480, 880 650" stroke="url(#trail)" stroke-width="48" stroke-linecap="round" fill="none" opacity="0.92" />
+  <g transform="translate(512 520) rotate(-6)">
+    <path d="M0 -220 L100 -40 L44 80 L-44 80 L-100 -40 Z" fill="#F0EBFF" opacity="0.9" />
+    <path d="M0 -128 L60 -12 L24 52 L-24 52 L-60 -12 Z" fill="#725CFF" opacity="0.9" />
+    <circle cx="0" cy="0" r="44" fill="#0C0920" opacity="0.9" />
+    <circle cx="0" cy="0" r="20" fill="#71F8FF" opacity="0.95" />
+  </g>
+</svg>
