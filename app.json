@@ -1,4 +1,63 @@
 {
   "name": "TunePlayZeroTouch",
-  "displayName": "TunePlay Zero Touch"
+  "displayName": "TunePlay Zero Touch",
+  "expo": {
+    "name": "TunePlay Zero Touch",
+    "slug": "tuneplay-zero-touch",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "tuneplayzerotouch",
+    "icon": "./assets/app-icon.svg",
+    "userInterfaceStyle": "automatic",
+    "androidStatusBar": {
+      "translucent": false,
+      "hidden": false,
+      "barStyle": "light-content",
+      "backgroundColor": "#050505"
+    },
+    "ios": {
+      "bundleIdentifier": "com.tuneplay.zerotouch",
+      "supportsTablet": false,
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "TunePlay listens to the guitar through the microphone to help you tune hands free.",
+        "NSUserTrackingUsageDescription": "Tracking permission allows us to show relevant ads and respect your privacy choices.",
+        "UIBackgroundModes": ["audio"],
+        "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511"
+      },
+      "entitlements": {
+        "aps-environment": "development",
+        "com.apple.developer.networking.wifi-info": true
+      },
+      "googleServicesFile": "./ios/Firebase/GoogleService-Info.plist"
+    },
+    "android": {
+      "package": "com.tuneplay.zerotouch",
+      "googleServicesFile": "./android/app/google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon-foreground.svg",
+        "backgroundColor": "#050505"
+      },
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.VIBRATE"
+      ],
+      "config": {
+        "googleMobileAdsAppId": "ca-app-pub-3940256099942544~3347511713"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.svg"
+    },
+    "extra": {
+      "ads": {
+        "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+        "androidAppId": "ca-app-pub-3940256099942544~3347511713"
+      },
+      "privacy": {
+        "analyticsOptInDefault": false
+      }
+    }
+  }
 }

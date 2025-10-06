@@ -1,0 +1,46 @@
+{
+  "cli": {
+    "version": ">= 14.5.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "resourceClass": "m-medium"
+      },
+      "android": {
+        "gradleCommand": "assembleDebug"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "ios": {
+        "resourceClass": "m-medium"
+      },
+      "android": {
+        "gradleCommand": "bundleRelease"
+      }
+    },
+    "ios": {
+      "distribution": "store",
+      "ios": {
+        "resourceClass": "m-medium"
+      }
+    },
+    "android": {
+      "distribution": "store",
+      "android": {
+        "gradleCommand": "bundleRelease"
+      }
+    }
+  },
+  "submit": {
+    "ios": {
+      "ascAppId": "<REPLACE_WITH_APP_STORE_CONNECT_ID>"
+    },
+    "android": {
+      "serviceAccountKeyPath": "./android/fastlane/google-play-service-account.json"
+    }
+  }
+}

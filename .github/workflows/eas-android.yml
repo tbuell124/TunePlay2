@@ -1,0 +1,49 @@
+name: EAS Build (Android)
+
+on:
+  push:
+    branches:
+      - main
+      - work
+  pull_request:
+    branches:
+      - '*'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Authenticate with EAS
+        if: ${{ secrets.EAS_TOKEN != '' }}
+        run: eas login --token ${{ secrets.EAS_TOKEN }}
+
+      - name: Configure Expo Environment
+        env:
+          APP_ENV: ci
+        run: |
+          echo "APP_ENV=$APP_ENV" >> $GITHUB_ENV
+
+      - name: Run TypeScript checks
+        run: yarn typecheck
+
+      - name: Run ESLint
+        run: yarn lint
+
+      - name: Build Android app
+        env:
+          EAS_NO_VCS: 1
+        run: eas build --non-interactive --platform android --profile android

@@ -7,20 +7,25 @@ import {
   View
 } from 'react-native';
 import TunePlayMark from './components/TunePlayMark';
+import PrivacyBootstrap from './components/PrivacyBootstrap';
+import { PrivacyProvider } from './providers/PrivacyProvider';
 
 const App: React.FC = () => {
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
-      <View style={styles.container}>
-        <TunePlayMark size={196} />
-        <Text style={styles.title}>TunePlay Zero Touch</Text>
-        <Text style={styles.subtitle}>
-          Ultra-low-latency tuning is coming next. This milestone keeps the surface lean while
-          showcasing the crystalline resonance badge rendered entirely as vector geometry.
-        </Text>
-      </View>
-    </SafeAreaView>
+    <PrivacyProvider>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar barStyle="light-content" />
+        <View style={styles.container}>
+          <TunePlayMark size={196} />
+          <Text style={styles.title}>TunePlay Zero Touch</Text>
+          <Text style={styles.subtitle}>
+            Ultra-low-latency tuning is coming next. This milestone keeps the surface lean while
+            showcasing the crystalline resonance badge rendered entirely as vector geometry.
+          </Text>
+        </View>
+        <PrivacyBootstrap />
+      </SafeAreaView>
+    </PrivacyProvider>
   );
 };
 

@@ -16,6 +16,7 @@ android/.gradle/
 android/app/build/
 android/build/
 android/local.properties
+android/app/google-services.json
 *.keystore
 
 ios/Pods/
@@ -24,6 +25,10 @@ ios/DerivedData/
 *.xcworkspace
 *.xcuserstate
 *.xcuserdata/
+ios/**/GoogleService-Info.plist
+
+# Firebase and EAS artifacts
+eas-cache/
 
 # Misc
 .DS_Store
