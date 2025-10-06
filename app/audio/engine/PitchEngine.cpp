@@ -5,6 +5,8 @@
 #include <numbers>
 #include <numeric>
 
+#include "MonotonicClock.hpp"
+
 namespace tuneplay::audio::engine {
 
 namespace {
@@ -128,6 +130,7 @@ dsp::PitchFrame PitchEngine::buildFrame(const dsp::PitchEstimate& estimate,
   frame.confidence = estimate.clarity;
   frame.rms = rmsDb;
   frame.timestampSeconds = timestamp;
+  frame.processedTimestampSeconds = engine::monotonicSeconds();
   frame.midiNote = midi;
   frame.noteName = noteNameWithOctave(midi);
   return frame;

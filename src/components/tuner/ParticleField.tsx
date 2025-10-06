@@ -22,10 +22,15 @@ type ParticleFieldProps = {
   colour: HexColor;
   energy: number;
   cents: number;
+  locked: boolean;
+  isSilent: boolean;
+  lockHoldMillis: number;
   style?: StyleProp<ViewStyle>;
 };
 
 const PARTICLE_COUNT = 2200;
+const CRYSTALLISE_MIN_HOLD_MS = 400;
+const CRYSTALLISE_DURATION_MS = 520;
 
 function createParticle(): Particle {
   return {
@@ -38,7 +43,21 @@ function createParticle(): Particle {
   };
 }
 
-const ParticleField: React.FC<ParticleFieldProps> = ({colour, energy, cents, style}) => {
+type LockVisualState = {
+  lastLockTimestamp: number | null;
+  crystallising: boolean;
+  crystalliseStart: number;
+};
+
+const ParticleField: React.FC<ParticleFieldProps> = ({
+  colour,
+  energy,
+  cents,
+  locked,
+  isSilent,
+  lockHoldMillis,
+  style
+}) => {
   const particlesRef = useRef<Particle[]>([]);
   if (particlesRef.current.length === 0) {
     particlesRef.current = new Array(PARTICLE_COUNT).fill(0).map(() => createParticle());
@@ -51,6 +70,12 @@ const ParticleField: React.FC<ParticleFieldProps> = ({colour, energy, cents, sty
     background.setAntiAlias(true);
     return {foreground, background};
   }, []);
+
+  const lockVisualRef = useRef<LockVisualState>({
+    lastLockTimestamp: null,
+    crystallising: false,
+    crystalliseStart: 0
+  });
 
   const draw = useDrawCallback(
     (canvas: any, info: any) => {
@@ -77,13 +102,48 @@ const ParticleField: React.FC<ParticleFieldProps> = ({colour, energy, cents, sty
       const particleColor = lighten(colour, 0.35);
       paints.foreground.setColor(Skia.Color(particleColor));
 
+      const state = lockVisualRef.current;
+      if (locked && !isSilent) {
+        if (state.lastLockTimestamp === null) {
+          state.lastLockTimestamp = info.timestamp;
+        } else if (!state.crystallising && lockHoldMillis >= CRYSTALLISE_MIN_HOLD_MS) {
+          state.crystallising = true;
+          state.crystalliseStart = info.timestamp;
+        }
+      } else {
+        state.lastLockTimestamp = null;
+        state.crystallising = false;
+      }
+
+      let crystalliseProgress = 0;
+      if (state.crystallising) {
+        crystalliseProgress = clamp((info.timestamp - state.crystalliseStart) / CRYSTALLISE_DURATION_MS, 0, 1);
+        if (crystalliseProgress >= 1) {
+          state.crystallising = false;
+          state.lastLockTimestamp = info.timestamp;
+        }
+      }
+
+      const cohesionStrength = state.crystallising ? 0.55 * (1 - crystalliseProgress) + 0.2 : 0.2 * energy;
+      const radiusBoost = state.crystallising ? 1.4 - 0.6 * crystalliseProgress : 1 + energy * 0.6;
+      const driftAttenuation = state.crystallising ? 0.4 : 1;
+
       particlesRef.current.forEach(particle => {
         const direction = offset * 0.35;
         particle.vx += (direction - particle.vx) * 0.5 * delta;
         particle.vy += (-0.02 - particle.vy) * 0.25 * delta;
 
-        const sinDrift = Math.sin(info.timestamp / 600 + particle.drift) * shimmer;
-        const cosDrift = Math.cos(info.timestamp / 900 + particle.drift) * shimmer;
+        if (state.crystallising) {
+          const targetX = 0.5;
+          const targetY = 0.45;
+          const dx = targetX - particle.x;
+          const dy = targetY - particle.y;
+          particle.vx += dx * cohesionStrength * delta;
+          particle.vy += dy * cohesionStrength * delta;
+        }
+
+        const sinDrift = Math.sin(info.timestamp / 600 + particle.drift) * shimmer * driftAttenuation;
+        const cosDrift = Math.cos(info.timestamp / 900 + particle.drift) * shimmer * driftAttenuation;
 
         particle.x += (particle.vx + sinDrift) * driftForce * delta;
         particle.y += (particle.vy + cosDrift) * driftForce * delta;
@@ -99,11 +159,11 @@ const ParticleField: React.FC<ParticleFieldProps> = ({colour, energy, cents, sty
           particle.y -= 1.2;
         }
 
-        const radius = (particle.size + energy * 1.8) * 0.8;
+        const radius = (particle.size + energy * 1.2) * radiusBoost;
         canvas.drawCircle(particle.x * width, particle.y * height, radius, paints.foreground);
       });
     },
-    [cents, colour, energy, paints]
+    [cents, colour, energy, isSilent, lockHoldMillis, locked, paints]
   );
 
   return <Canvas style={[styles.canvas, style]} onDraw={draw} />;

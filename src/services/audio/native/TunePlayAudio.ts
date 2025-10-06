@@ -1,4 +1,4 @@
-import {NativeModules, Platform} from 'react-native';
+import {NativeModules} from 'react-native';
 
 const LINKING_ERROR =
   "The native module 'TunePlayAudioModule' is not linked. Ensure you have run 'pod install' and rebuilt the app.";
@@ -11,6 +11,8 @@ export type NativeFrame = {
   timestamp: number;
   midiNote: number;
   noteName: string;
+  processedTimestamp?: number;
+  latencyMs?: number;
 };
 
 type Installable = {
@@ -52,9 +54,7 @@ export async function startEngine() {
     cachedHost = resolveHostObject();
   }
   cachedHost.start();
-  if (Platform.OS === 'ios') {
-    await moduleProxy?.start();
-  }
+  await moduleProxy?.start();
 }
 
 export function stopEngine() {

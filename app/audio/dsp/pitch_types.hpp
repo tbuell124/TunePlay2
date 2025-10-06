@@ -19,6 +19,7 @@ struct PitchFrame {
   double confidence{0.0};
   double rms{0.0};
   double timestampSeconds{0.0};
+  double processedTimestampSeconds{0.0};
   std::int32_t midiNote{0};
   std::string noteName;
 };

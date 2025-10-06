@@ -1,8 +1,12 @@
 #include "TunePlayAudioHostObject.hpp"
 
+#include <algorithm>
+#include <cstdio>
 #include <memory>
 #include <stdexcept>
 #include <utility>
+
+#include "../audio/engine/MonotonicClock.hpp"
 
 namespace tuneplay::jsi {
 
@@ -14,13 +18,16 @@ constexpr const char* kConfigure = "configure";
 constexpr const char* kIsRunning = "isRunning";
 
 facebook::jsi::Object frameToObject(facebook::jsi::Runtime& runtime,
-                                    const tuneplay::audio::dsp::PitchFrame& frame) {
+                                    const tuneplay::audio::dsp::PitchFrame& frame,
+                                    double latencyMs) {
   auto object = facebook::jsi::Object(runtime);
   object.setProperty(runtime, "pitchHz", frame.pitchHz);
   object.setProperty(runtime, "cents", frame.cents);
   object.setProperty(runtime, "confidence", frame.confidence);
   object.setProperty(runtime, "rms", frame.rms);
   object.setProperty(runtime, "timestamp", frame.timestampSeconds);
+  object.setProperty(runtime, "processedTimestamp", frame.processedTimestampSeconds);
+  object.setProperty(runtime, "latencyMs", latencyMs);
   object.setProperty(runtime, "midiNote", frame.midiNote);
   object.setProperty(runtime, "noteName", frame.noteName);
   return object;
@@ -87,9 +94,15 @@ facebook::jsi::Value TunePlayAudioHostObject::poll(facebook::jsi::Runtime& runti
   auto array = facebook::jsi::Array(runtime, 0);
   std::size_t index = 0;
   tuneplay::audio::dsp::PitchFrame frame{};
+  const double nowSeconds = tuneplay::audio::engine::monotonicSeconds();
   while (engine_->popFrame(frame)) {
-    array.setValueAtIndex(runtime, index++, frameToObject(runtime, frame));
+    const double latencyMs = std::max(0.0, (nowSeconds - frame.timestampSeconds) * 1000.0);
+    const double processingMs =
+        std::max(0.0, (frame.processedTimestampSeconds - frame.timestampSeconds) * 1000.0);
+    recordTelemetry(latencyMs, processingMs, frame.confidence);
+    array.setValueAtIndex(runtime, index++, frameToObject(runtime, frame, latencyMs));
   }
+  flushTelemetryIfNeeded(nowSeconds);
   return array;
 }
 
@@ -125,6 +138,38 @@ void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,
   auto hostObject = std::make_shared<TunePlayAudioHostObject>(std::move(engine));
   auto object = facebook::jsi::Object::createFromHostObject(runtime, hostObject);
   runtime.global().setProperty(runtime, "__tunePlayAudio", object);
+}
+
+void TunePlayAudioHostObject::recordTelemetry(double latencyMs, double processingMs, double confidence) {
+  if (telemetry_.count == 0) {
+    telemetry_.startedAt = tuneplay::audio::engine::monotonicSeconds();
+  }
+  telemetry_.count += 1;
+  telemetry_.latencySumMs += latencyMs;
+  telemetry_.processingSumMs += processingMs;
+  telemetry_.confidenceSum += confidence;
+  telemetry_.latencyMaxMs = std::max(telemetry_.latencyMaxMs, latencyMs);
+}
+
+void TunePlayAudioHostObject::flushTelemetryIfNeeded(double nowSeconds) {
+  if (telemetry_.count == 0) {
+    return;
+  }
+  const bool reachedWindow = telemetry_.count >= 120;
+  const bool reachedTime = telemetry_.startedAt > 0 && (nowSeconds - telemetry_.startedAt) >= 5.0;
+  if (!reachedWindow && !reachedTime) {
+    return;
+  }
+
+  const double averageLatency = telemetry_.latencySumMs / static_cast<double>(telemetry_.count);
+  const double averageProcessing = telemetry_.processingSumMs / static_cast<double>(telemetry_.count);
+  const double averageConfidence = telemetry_.confidenceSum / static_cast<double>(telemetry_.count);
+
+  std::printf(
+      "[tuneplay][metrics] frames=%zu avgLatency=%.2fms maxLatency=%.2fms avgProcessing=%.2fms avgConfidence=%.2f\n",
+      telemetry_.count, averageLatency, telemetry_.latencyMaxMs, averageProcessing, averageConfidence);
+
+  telemetry_ = {};
 }
 
 }  // namespace tuneplay::jsi

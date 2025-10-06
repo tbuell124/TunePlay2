@@ -1,0 +1,24 @@
+{
+  "startup": {
+    "preparing": "Preparing ultra-low latency listening…",
+    "micTitle": "Microphone access required",
+    "micBody": "TunePlay listens instantly so you never touch the screen. Grant microphone permission to continue tuning.",
+    "tryAgain": "Try again",
+    "requesting": "Requesting…",
+    "openSettings": "Open Settings",
+    "loadingAd": "Thanks for your patience while we finish loading…",
+    "adCountdown": "Close available in {{seconds}}s",
+    "closeAd": "Close"
+  },
+  "tuner": {
+    "settings": "Settings",
+    "hapticsTitle": "Guiding haptics",
+    "hapticsDescription": "Feel a pulse when your note locks in tune.",
+    "privacy": "Privacy policy",
+    "close": "Close"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "acknowledge": "Got it"
+  }
+}

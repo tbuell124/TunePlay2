@@ -24,12 +24,18 @@ export type TunerVisualState = {
   negativeText: HexColor;
   energy: number;
   sliderLabels: SliderLabels;
+  levelDb: number;
+  isLocked: boolean;
+  lockHoldMillis: number;
 };
 
 const SILENCE_THRESHOLD_DB = -60;
 const HYSTERESIS_CENTS = 2.5;
 const MAX_RECENT_FRAMES = 9;
 const MICRO_RANGE = 50;
+const LOCK_BAND_CENTS = 3;
+const NEAR_BAND_CENTS = 10;
+const FAR_BAND_CENTS = 30;
 
 const INITIAL_STATE: TunerVisualState = {
   noteName: '--',
@@ -44,16 +50,25 @@ const INITIAL_STATE: TunerVisualState = {
   ringColor: palette.ring,
   negativeText: negativeColor(palette.far),
   energy: 0,
-  sliderLabels: {previous: '--', current: '--', next: '--'}
+  sliderLabels: {previous: '--', current: '--', next: '--'},
+  levelDb: -120,
+  isLocked: false,
+  lockHoldMillis: 0
 };
 
 type ConfidenceBand = 'locked' | 'near' | 'far';
+
+type LockTracking = {
+  startedAt: number | null;
+  holdMillis: number;
+};
 
 export function useTunerState(enabled = true) {
   const [state, setState] = useState<TunerVisualState>(INITIAL_STATE);
   const historyRef = useRef<NativeFrame[]>([]);
   const bandRef = useRef<ConfidenceBand>('far');
   const bandStreakRef = useRef(0);
+  const lockRef = useRef<LockTracking>({startedAt: null, holdMillis: 0});
 
   const colourForBand = useMemo(
     () =>
@@ -87,7 +102,8 @@ export function useTunerState(enabled = true) {
         const macroProgress = computeMacroProgress(latest.midiNote);
         const sliderLabels = computeSliderLabels(latest.midiNote);
 
-        const band = resolveBand(Math.abs(clampedCents));
+        const absCents = Math.abs(clampedCents);
+        const band = resolveBand(absCents);
         if (band === bandRef.current) {
           bandStreakRef.current = Math.min(bandStreakRef.current + 1, 6);
         } else if (bandStreakRef.current >= 2 || Math.abs(previous.cents - clampedCents) > HYSTERESIS_CENTS) {
@@ -96,10 +112,24 @@ export function useTunerState(enabled = true) {
         }
 
         const particleColor = blendTowards(previous.particleColor, colourForBand[bandRef.current], 0.18);
-        const accentColor = lighten(particleColor, 0.3);
+        const accentColor = mixColors(particleColor, lighten(particleColor, 0.25), 0.4);
         const negativeText = negativeColor(particleColor);
 
         const energy = clamp((rmsDb - SILENCE_THRESHOLD_DB) / 36, 0, 1);
+
+        const now = Date.now();
+        const confidentLock = !silent && latest.confidence >= 0.75 && absCents <= LOCK_BAND_CENTS;
+        if (confidentLock) {
+          if (lockRef.current.startedAt === null) {
+            lockRef.current.startedAt = now;
+            lockRef.current.holdMillis = 0;
+          } else {
+            lockRef.current.holdMillis = now - lockRef.current.startedAt;
+          }
+        } else {
+          lockRef.current.startedAt = null;
+          lockRef.current.holdMillis = 0;
+        }
 
         const noteName = silent ? '--' : latest.noteName;
         const noteParts = extractNoteParts(noteName === '--' ? '–' : noteName);
@@ -117,7 +147,10 @@ export function useTunerState(enabled = true) {
           ringColor: palette.ring,
           negativeText,
           energy,
-          sliderLabels
+          sliderLabels,
+          levelDb: rmsDb,
+          isLocked: confidentLock,
+          lockHoldMillis: lockRef.current.holdMillis
         } satisfies TunerVisualState;
       });
     },
@@ -130,10 +163,10 @@ export function useTunerState(enabled = true) {
 }
 
 function resolveBand(absCents: number): ConfidenceBand {
-  if (absCents <= 10) {
+  if (absCents <= NEAR_BAND_CENTS) {
     return 'locked';
   }
-  if (absCents <= 30) {
+  if (absCents <= FAR_BAND_CENTS) {
     return 'near';
   }
   return 'far';
