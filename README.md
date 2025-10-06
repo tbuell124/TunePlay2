@@ -91,8 +91,27 @@ yarn format
 - Document any platform setup changes in this README so the baseline stays reproducible.
 - Keep Firebase service files (`google-services.json` and `GoogleService-Info.plist`) out of version control. Use the provided `.example` templates.
 
+## Native audio engine (M1)
+
+- `app/audio/dsp/pitch_yin.cpp` and `app/audio/dsp/pitch_mpm.cpp` implement the YIN algorithm with an
+  MPM fallback written in modern C++. Both share a lock-free ring buffer (`app/audio/engine/RingBuffer.hpp`)
+  that streams `PitchFrame` payloads toward the React Native runtime.
+- `app/audio/engine/PitchEngine.*` orchestrates Hann-windowed analysis, RMS gating, adaptive detector
+  selection and MIDI/cents translation before publishing frames into the ring buffer.
+- `ios/TunePlayAudio/AudioEngine.mm` configures `AVAudioSession` for ultra-low latency, installs a tap on
+  the microphone input and forwards float buffers directly into the DSP pipeline without intermediate
+  allocations.
+- `ios/TunePlayAudio/TunePlayAudioModule.mm` exposes the JSI host object. A blocking `install` method
+  injects `global.__tunePlayAudio` so the JavaScript layer can `start`, `stop`, `configure` and `poll`
+  frames at ~120 Hz.
+- `src/services/audio/native/TunePlayAudio.ts` wraps the host object, while
+  `src/hooks/useNativeAudioEngine.ts` keeps the engine in sync with the app lifecycle and streams frames
+  toward future UI consumers.
+- `app/tests/pitch_engine_test.cpp` feeds noisy sine waves spanning E2–E4 and asserts the RMS cents error
+  stays below 2 cents, providing a deterministic harness for CI and local validation.
+
 ## Next steps
 
-- Add the low-latency audio engine built with AVAudioEngine (iOS) and Oboe (Android).
-- Implement the pitch-detection pipeline (YIN with MPM fallback) and real-time smoothing.
+- Extend the DSP harness to Android/Oboe once the native project is generated.
+- Implement the pitch-detection smoothing heuristics exposed in the JS hook (macro/micro slider feeds).
 - Design the dual-slider tuner UI and supporting particle system visuals.

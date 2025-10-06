@@ -1,0 +1,130 @@
+#include "TunePlayAudioHostObject.hpp"
+
+#include <memory>
+#include <stdexcept>
+#include <utility>
+
+namespace tuneplay::jsi {
+
+namespace {
+constexpr const char* kStart = "start";
+constexpr const char* kStop = "stop";
+constexpr const char* kPoll = "poll";
+constexpr const char* kConfigure = "configure";
+constexpr const char* kIsRunning = "isRunning";
+
+facebook::jsi::Object frameToObject(facebook::jsi::Runtime& runtime,
+                                    const tuneplay::audio::dsp::PitchFrame& frame) {
+  auto object = facebook::jsi::Object(runtime);
+  object.setProperty(runtime, "pitchHz", frame.pitchHz);
+  object.setProperty(runtime, "cents", frame.cents);
+  object.setProperty(runtime, "confidence", frame.confidence);
+  object.setProperty(runtime, "rms", frame.rms);
+  object.setProperty(runtime, "timestamp", frame.timestampSeconds);
+  object.setProperty(runtime, "midiNote", frame.midiNote);
+  object.setProperty(runtime, "noteName", frame.noteName);
+  return object;
+}
+
+}  // namespace
+
+TunePlayAudioHostObject::TunePlayAudioHostObject(
+    std::shared_ptr<tuneplay::audio::engine::PitchEngine> engine)
+    : engine_(std::move(engine)) {}
+
+facebook::jsi::Value TunePlayAudioHostObject::get(facebook::jsi::Runtime& runtime,
+                                                  const facebook::jsi::PropNameID& name) {
+  const auto propName = name.utf8(runtime);
+  if (propName == kStart) {
+    return facebook::jsi::Function::createFromHostFunction(
+        runtime, name, 0,
+        [this](facebook::jsi::Runtime& rt, const facebook::jsi::Value&,
+               const facebook::jsi::Value* args, size_t count) { return start(rt, args, count); });
+  }
+  if (propName == kStop) {
+    return facebook::jsi::Function::createFromHostFunction(
+        runtime, name, 0,
+        [this](facebook::jsi::Runtime& rt, const facebook::jsi::Value&,
+               const facebook::jsi::Value* args, size_t count) { return stop(rt, args, count); });
+  }
+  if (propName == kPoll) {
+    return facebook::jsi::Function::createFromHostFunction(
+        runtime, name, 0,
+        [this](facebook::jsi::Runtime& rt, const facebook::jsi::Value&,
+               const facebook::jsi::Value* args, size_t count) { return poll(rt, args, count); });
+  }
+  if (propName == kConfigure) {
+    return facebook::jsi::Function::createFromHostFunction(
+        runtime, name, 1,
+        [this](facebook::jsi::Runtime& rt, const facebook::jsi::Value&,
+               const facebook::jsi::Value* args, size_t count) { return configure(rt, args, count); });
+  }
+  if (propName == kIsRunning) {
+    return facebook::jsi::Value(isRunning_);
+  }
+  return facebook::jsi::Value::undefined();
+}
+
+facebook::jsi::Value TunePlayAudioHostObject::start(facebook::jsi::Runtime&,
+                                                    const facebook::jsi::Value*,
+                                                    size_t) {
+  isRunning_ = true;
+  engine_->reset();
+  return facebook::jsi::Value::undefined();
+}
+
+facebook::jsi::Value TunePlayAudioHostObject::stop(facebook::jsi::Runtime&,
+                                                   const facebook::jsi::Value*,
+                                                   size_t) {
+  isRunning_ = false;
+  engine_->reset();
+  return facebook::jsi::Value::undefined();
+}
+
+facebook::jsi::Value TunePlayAudioHostObject::poll(facebook::jsi::Runtime& runtime,
+                                                   const facebook::jsi::Value*,
+                                                   size_t) {
+  auto array = facebook::jsi::Array(runtime, 0);
+  std::size_t index = 0;
+  tuneplay::audio::dsp::PitchFrame frame{};
+  while (engine_->popFrame(frame)) {
+    array.setValueAtIndex(runtime, index++, frameToObject(runtime, frame));
+  }
+  return array;
+}
+
+facebook::jsi::Value TunePlayAudioHostObject::configure(facebook::jsi::Runtime& runtime,
+                                                        const facebook::jsi::Value* args,
+                                                        size_t count) {
+  if (count < 1 || !args[0].isObject()) {
+    throw std::invalid_argument("configure requires an object");
+  }
+
+  auto configObject = args[0].asObject(runtime);
+  auto config = engine_->configuration();
+
+  if (configObject.hasProperty(runtime, "sampleRate")) {
+    config.sampleRate = configObject.getProperty(runtime, "sampleRate").asNumber();
+  }
+  if (configObject.hasProperty(runtime, "windowSize")) {
+    config.windowSize = static_cast<std::size_t>(configObject.getProperty(runtime, "windowSize").asNumber());
+  }
+  if (configObject.hasProperty(runtime, "hopSize")) {
+    config.hopSize = static_cast<std::size_t>(configObject.getProperty(runtime, "hopSize").asNumber());
+  }
+  if (configObject.hasProperty(runtime, "confidenceThreshold")) {
+    config.confidenceThreshold = configObject.getProperty(runtime, "confidenceThreshold").asNumber();
+  }
+
+  engine_->applyConfiguration(config);
+  return facebook::jsi::Value::undefined();
+}
+
+void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,
+                                 std::shared_ptr<tuneplay::audio::engine::PitchEngine> engine) {
+  auto hostObject = std::make_shared<TunePlayAudioHostObject>(std::move(engine));
+  auto object = facebook::jsi::Object::createFromHostObject(runtime, hostObject);
+  runtime.global().setProperty(runtime, "__tunePlayAudio", object);
+}
+
+}  // namespace tuneplay::jsi
