@@ -2,6 +2,7 @@
 
 #include <jsi/jsi.h>
 
+#include <cstddef>
 #include <memory>
 
 #include "../audio/engine/PitchEngine.hpp"
@@ -22,8 +23,21 @@ class TunePlayAudioHostObject : public facebook::jsi::HostObject {
   facebook::jsi::Value poll(facebook::jsi::Runtime& runtime, const facebook::jsi::Value* args, size_t count);
   facebook::jsi::Value configure(facebook::jsi::Runtime& runtime, const facebook::jsi::Value* args, size_t count);
 
+  struct TelemetryBucket {
+    double startedAt{0.0};
+    std::size_t count{0};
+    double latencySumMs{0.0};
+    double latencyMaxMs{0.0};
+    double processingSumMs{0.0};
+    double confidenceSum{0.0};
+  };
+
+  void recordTelemetry(double latencyMs, double processingMs, double confidence);
+  void flushTelemetryIfNeeded(double nowSeconds);
+
   std::shared_ptr<tuneplay::audio::engine::PitchEngine> engine_;
   bool isRunning_{false};
+  TelemetryBucket telemetry_{};
 };
 
 void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,
