@@ -13,13 +13,11 @@ interface PitchData {
   phaseRefined?: boolean;
 }
 
-// Professional pitch detection with battle-tested algorithms:
-// - Harmonic Product Spectrum (HPS) for octave error rejection
-// - Cepstral Veto for subharmonic detection
-// - Phase refinement with Quinn's Second Estimator
-// - Multi-hypothesis tracking with α-β filtering
-// - Onset/transient detection for guitar plucks
-// - Enhanced confidence scoring
+// Pitch detection pipeline inspired by AudioKit, aubio, and TarsosDSP:
+// - YIN for primary pitch estimation
+// - McLeod Pitch Method (MPM) fallback when clarity dips
+// - Real cepstrum gate to suppress octave errors
+// - Lightweight smoothing tuned for low-latency guitar response
 
 export function usePitchDetector(audioStream: MediaStream | null, settings: TunerSettings): PitchData {
   const [pitchData, setPitchData] = useState<PitchData>({
@@ -121,13 +119,8 @@ export function usePitchDetector(audioStream: MediaStream | null, settings: Tune
     });
   };
 
-  // Professional pitch detection handles all stability and tracking internally
-  // No need for additional processing - the sophisticated algorithms handle:
-  // - Multi-hypothesis tracking with α-β filtering
-  // - Harmonic consistency validation
-  // - Cepstral octave error rejection
-  // - Phase refinement for sub-Hz precision
-  // - Onset detection for guitar plucks
+  // The detector returns already-smoothed data so the UI does not need extra filtering.
+  // Future iterations can layer on adaptive smoothing or offline benchmarking as needed.
 
   return pitchData;
 }
