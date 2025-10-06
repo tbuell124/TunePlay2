@@ -1,0 +1,53 @@
+#pragma once
+
+#include <memory>
+#include <mutex>
+#include <vector>
+
+#include "../dsp/pitch_mpm.hpp"
+#include "../dsp/pitch_types.hpp"
+#include "../dsp/pitch_yin.hpp"
+#include "PitchMath.hpp"
+#include "RingBuffer.hpp"
+
+namespace tuneplay::audio::engine {
+
+class PitchEngine {
+ public:
+  struct Configuration {
+    double sampleRate{48000.0};
+    std::size_t windowSize{2048};
+    std::size_t hopSize{256};
+    double confidenceThreshold{0.6};
+  };
+
+  explicit PitchEngine(const Configuration& configuration);
+
+  void process(const float* data, std::size_t frameCount, double timestampSeconds);
+
+  [[nodiscard]] bool popFrame(dsp::PitchFrame& frame);
+
+  void reset();
+
+  [[nodiscard]] Configuration configuration() const { return configuration_; }
+
+  void applyConfiguration(const Configuration& configuration);
+
+ private:
+  void updateDetectors();
+  void applyWindow(std::vector<float>& buffer) const;
+  dsp::PitchFrame buildFrame(const dsp::PitchEstimate& estimate, double rms, double timestamp) const;
+
+  Configuration configuration_;
+  std::unique_ptr<dsp::PitchYin> yin_;
+  std::unique_ptr<dsp::PitchMpm> mpm_;
+  std::vector<float> windowBuffer_;
+  std::vector<float> hannWindow_;
+  std::vector<float> accumulationBuffer_;
+  std::size_t accumulated_{0};
+  double lastTimestamp_{0.0};
+  engine::RingBuffer<dsp::PitchFrame> ringBuffer_;
+  std::mutex mutex_;
+};
+
+}  // namespace tuneplay::audio::engine

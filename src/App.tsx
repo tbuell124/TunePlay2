@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import {
   SafeAreaView,
   StatusBar,
@@ -9,8 +9,16 @@ import {
 import TunePlayMark from './components/TunePlayMark';
 import PrivacyBootstrap from './components/PrivacyBootstrap';
 import { PrivacyProvider } from './providers/PrivacyProvider';
+import {useNativeAudioEngine} from './hooks/useNativeAudioEngine';
+import {NativeFrame} from './services/audio/native';
 
 const App: React.FC = () => {
+  const handleFrames = useCallback((_frames: NativeFrame[]) => {
+    // Native frames are streamed into the hook; UI integration arrives with the M2 milestone.
+  }, []);
+
+  useNativeAudioEngine(handleFrames);
+
   return (
     <PrivacyProvider>
       <SafeAreaView style={styles.safeArea}>
