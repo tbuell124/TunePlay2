@@ -175,6 +175,7 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
           cents={state.cents}
           isSilent={state.isSilent}
           energy={state.energy}
+          locked={state.isLocked}
         />
         <View style={styles.sliders}>
           <MacroSlider
