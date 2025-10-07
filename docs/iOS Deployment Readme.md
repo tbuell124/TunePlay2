@@ -31,19 +31,23 @@
    ```
    Follow the instructions until it finishes.
 7. Close and reopen Terminal so Homebrew works.
-8. Install **Node.js** and **Watchman** (needed for React Native) by typing:
+8. Install **Node.js 20 LTS** and **Watchman** (needed for React Native 0.81) by typing:
    ```bash
-   brew install node@18 watchman
+   brew install node@20 watchman
    ```
-9. Install **Yarn** to manage JavaScript packages:
+   > If you prefer `nvm`, run `nvm install 20 && nvm use 20` instead. React Native 0.81 ships with React 19,
+   > which is incompatible with Node 18.
+9. Enable **Yarn** via Corepack (bundled with Node 20) so it matches the repository’s lockfile expectations:
    ```bash
-   npm install --global yarn
+   corepack enable
+   corepack prepare yarn@stable --activate
    ```
 10. Install **CocoaPods** (helps Xcode understand iOS libraries):
     ```bash
-    sudo gem install cocoapods
+    brew install cocoapods
     ```
-    Enter your Mac password when asked.
+    `brew` handles the modern Ruby runtime that Cocoapods requires. Only fall back to `sudo gem install cocoapods`
+    if Homebrew is unavailable.
 
 ## 4. Get the App Code
 1. Open Terminal and go to your home folder:
@@ -62,7 +66,7 @@
    ```bash
    cd TunePlay2
    ```
-5. Install the JavaScript packages:
+5. Install the JavaScript packages (the project assumes Yarn; avoid `npm install` or `npm ci`):
    ```bash
    yarn install
    ```
