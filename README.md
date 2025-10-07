@@ -20,7 +20,7 @@ remains free from binary icon files.
 ### Install dependencies
 
 ```bash
-yarn install
+npm install
 ```
 
 ### Running locally
@@ -50,7 +50,7 @@ yarn android
    # paste the real values into google-services.json
    ```
 
-2. Run `pod install` from the `ios` directory to pull in the Firebase pods once the native project is generated.
+2. Run `npm run ios:bootstrap` once to have the React Native CLI scaffold the iOS workspace and install CocoaPods dependencies. Subsequent pod updates can be run manually from `ios/`.
 
 3. Launch the app. Analytics and Crashlytics remain disabled until the user opts in via the privacy controller; see `src/providers/PrivacyProvider.tsx`.
 
