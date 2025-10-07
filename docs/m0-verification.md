@@ -4,7 +4,7 @@ The following checklist confirms that the repository already satisfies all scope
 Milestone M0 of the Zero-Touch Guitar Tuner plan.
 
 ## ✅ Project bootstrap
-- React Native 0.81.4 with React 18.3.1 is configured in `package.json`, alongside TypeScript
+- React Native 0.81.4 with React 19.1.0 is configured in `package.json`, alongside TypeScript
   support and the linting/formatting toolchain (`eslint`, `prettier`).
 - TypeScript configuration (`tsconfig.json`) extends the React Native base preset and enables
   strict compiler options; ESLint (`.eslintrc.js`) and Prettier (`.prettierrc.json`) files are present
