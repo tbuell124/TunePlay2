@@ -15,6 +15,19 @@ export type NativeFrame = {
   latencyMs?: number;
 };
 
+export type NativeTelemetrySample = {
+  timestamp: number;
+  frames: number;
+  avgLatencyMs: number;
+  maxLatencyMs: number;
+  avgProcessingMs: number;
+  avgConfidence: number;
+  cpuPercent: number;
+  memoryMb: number;
+  batteryPercent: number;
+  thermalState: number;
+};
+
 type Installable = {
   install: () => boolean;
   start: () => Promise<boolean>;
@@ -44,6 +57,7 @@ function resolveHostObject() {
     stop: () => void;
     poll: () => NativeFrame[];
     configure: (config: Record<string, number>) => void;
+    consumeTelemetry?: () => NativeTelemetrySample[];
   };
 }
 
@@ -79,4 +93,19 @@ export function configureEngine(configuration: {
     cachedHost = resolveHostObject();
   }
   cachedHost.configure(configuration);
+}
+
+export function consumeTelemetry(): NativeTelemetrySample[] {
+  if (!cachedHost) {
+    cachedHost = resolveHostObject();
+  }
+  if (typeof cachedHost.consumeTelemetry !== 'function') {
+    return [];
+  }
+  try {
+    return cachedHost.consumeTelemetry() ?? [];
+  } catch (error) {
+    console.warn('[perf] Failed to consume audio telemetry', error);
+    return [];
+  }
 }
