@@ -1,13 +1,5 @@
-import React, {useCallback, useState} from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-  useWindowDimensions
-} from 'react-native';
+import React, {useCallback, useMemo, useState} from 'react';
+import {Pressable, StyleSheet, Switch, Text, View, useWindowDimensions} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {MacroSlider, MicroSlider, NoteLetter, ParticleField} from '../components/tuner';
 import {useTunerState} from '../hooks/useTunerState';
@@ -15,6 +7,7 @@ import {palette} from '../theme';
 import {useHaptics} from '../hooks/useHaptics';
 import BannerPanel from '../components/ads/BannerPanel';
 import PrivacyScreen from './PrivacyScreen';
+import type {PermissionStatus} from '../hooks/useMicrophonePermission';
 
 type TunerScreenProps = {
   enabled?: boolean;
@@ -22,6 +15,10 @@ type TunerScreenProps = {
   onToggleHaptics: (enabled: boolean) => void | Promise<void>;
   adsEnabled: boolean;
   requestNonPersonalizedAdsOnly: boolean;
+  micStatus: PermissionStatus;
+  onRequestMicPermission: () => Promise<boolean>;
+  onOpenMicSettings: () => Promise<void> | void;
+  onRefreshMicStatus: () => Promise<void> | void;
 };
 
 const TunerScreen: React.FC<TunerScreenProps> = ({
@@ -29,13 +26,16 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
   hapticsEnabled,
   onToggleHaptics,
   adsEnabled,
-  requestNonPersonalizedAdsOnly
+  requestNonPersonalizedAdsOnly,
+  micStatus,
+  onRequestMicPermission,
+  onOpenMicSettings,
+  onRefreshMicStatus
 }) => {
   const {t} = useTranslation();
   const state = useTunerState(enabled);
   const {width} = useWindowDimensions();
   const sliderWidth = Math.max(280, Math.min(width - 48, 340));
-  const [settingsVisible, setSettingsVisible] = useState(false);
   const [privacyVisible, setPrivacyVisible] = useState(false);
 
   useHaptics({
@@ -57,6 +57,43 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
     [onToggleHaptics]
   );
 
+  const listening = enabled && micStatus === 'granted';
+
+  const micDescription = useMemo(() => {
+    if (listening) {
+      return state.isSilent ? t('tuner.listeningCalm') : t('tuner.listeningActive');
+    }
+    return t('tuner.micRevokedDescription');
+  }, [listening, state.isSilent, t]);
+
+  const micTitle = listening ? t('tuner.listeningTitle') : t('tuner.micRevokedTitle');
+  const micActionLabel = micStatus === 'blocked' ? t('tuner.openSettingsShort') : t('tuner.enableMic');
+
+  const handleMicAction = useCallback(() => {
+    if (micStatus === 'granted') {
+      return;
+    }
+    try {
+      if (micStatus === 'blocked') {
+        const outcome = onOpenMicSettings();
+        if (outcome instanceof Promise) {
+          outcome.catch(error => console.warn('[mic] Unable to open system settings', error));
+        }
+      } else {
+        onRequestMicPermission().catch(error => console.warn('[mic] Unable to request permission', error));
+      }
+    } catch (error) {
+      console.warn('[mic] Unable to resolve microphone action', error);
+    }
+  }, [micStatus, onOpenMicSettings, onRequestMicPermission]);
+
+  const handleRefreshMic = useCallback(() => {
+    const outcome = onRefreshMicStatus();
+    if (outcome instanceof Promise) {
+      outcome.catch(error => console.warn('[mic] Unable to refresh microphone status', error));
+    }
+  }, [onRefreshMicStatus]);
+
   return (
     <View style={styles.container} testID="tuner-screen">
       <ParticleField
@@ -68,17 +105,65 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
         lockHoldMillis={state.lockHoldMillis}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.topBar} pointerEvents="box-none">
-        <View style={styles.topBarContent}>
+      <View style={styles.controlOverlay} pointerEvents="box-none">
+        <View style={styles.controlCard} pointerEvents="auto">
+          <View style={styles.micRow} testID="tuner-mic-status">
+            <View style={[styles.statusDot, listening ? styles.statusDotActive : styles.statusDotInactive]} />
+            <View style={styles.micCopy}>
+              <Text style={styles.micTitle}>{micTitle}</Text>
+              <Text style={styles.micSubtitle}>{micDescription}</Text>
+            </View>
+            <View style={styles.micActions}>
+              {!listening ? (
+                <Pressable
+                  onPress={handleMicAction}
+                  style={[styles.secondaryButton, styles.micActionButton]}
+                  accessibilityRole="button"
+                  testID="tuner-mic-action"
+                >
+                  <Text style={styles.secondaryButtonText}>{micActionLabel}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                onPress={handleRefreshMic}
+                style={[styles.secondaryButton, listening ? styles.refreshButtonListening : styles.refreshButtonMuted]}
+                accessibilityRole="button"
+                testID="tuner-mic-refresh"
+              >
+                <Text style={styles.secondaryButtonText}>{t('tuner.refreshMicStatus')}</Text>
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.preferenceRow}>
+            <View style={styles.preferenceCopy}>
+              <Text style={styles.preferenceTitle}>{t('tuner.hapticsTitle')}</Text>
+              <Text style={styles.preferenceDescription}>{t('tuner.hapticsDescription')}</Text>
+            </View>
+            <View style={styles.hapticsControl}>
+              <Text style={styles.hapticsLabel}>{t('tuner.hapticsLabel')}</Text>
+              <Switch
+                value={hapticsEnabled}
+                onValueChange={handleToggleHaptics}
+                trackColor={{false: '#2A3147', true: palette.locked}}
+                thumbColor="#FFFFFF"
+                accessibilityLabel={t('tuner.hapticsAccessibility')}
+              />
+            </View>
+          </View>
           <Pressable
+            style={styles.linkButton}
+            onPress={() => setPrivacyVisible(true)}
             accessibilityRole="button"
-            accessibilityLabel="Open tuner settings"
-            onPress={() => setSettingsVisible(true)}
-            style={styles.settingsButton}
-            testID="tuner-open-settings"
+            testID="tuner-open-privacy"
           >
-            <Text style={styles.settingsIcon}>⚙︎</Text>
+            <Text style={styles.linkButtonText}>{t('tuner.privacy')}</Text>
           </Pressable>
+          <BannerPanel
+            placement="settings"
+            visible={adsEnabled}
+            adsEnabled={adsEnabled}
+            requestNonPersonalizedAdsOnly={requestNonPersonalizedAdsOnly}
+          />
         </View>
       </View>
       <View style={styles.overlay} pointerEvents="none">
@@ -107,47 +192,6 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
           />
         </View>
       </View>
-      <Modal
-        visible={settingsVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSettingsVisible(false)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setSettingsVisible(false)} accessibilityRole="button" />
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>{t('tuner.settings')}</Text>
-          <View style={styles.preferenceRow}>
-            <View style={styles.preferenceCopy}>
-              <Text style={styles.preferenceTitle}>{t('tuner.hapticsTitle')}</Text>
-              <Text style={styles.preferenceDescription}>{t('tuner.hapticsDescription')}</Text>
-            </View>
-            <Switch value={hapticsEnabled} onValueChange={handleToggleHaptics} />
-          </View>
-          <Pressable
-            style={styles.linkButton}
-            onPress={() => {
-              setPrivacyVisible(true);
-            }}
-            accessibilityRole="button"
-            testID="tuner-open-privacy"
-          >
-            <Text style={styles.linkButtonText}>{t('tuner.privacy')}</Text>
-          </Pressable>
-          <BannerPanel
-            placement="settings"
-            visible={adsEnabled}
-            adsEnabled={adsEnabled}
-            requestNonPersonalizedAdsOnly={requestNonPersonalizedAdsOnly}
-          />
-          <Pressable
-            style={styles.closeButton}
-            onPress={() => setSettingsVisible(false)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.closeButtonText}>{t('tuner.close')}</Text>
-          </Pressable>
-        </View>
-      </Modal>
       <PrivacyScreen visible={privacyVisible} onClose={() => setPrivacyVisible(false)} />
     </View>
   );
@@ -168,44 +212,56 @@ const styles = StyleSheet.create({
   sliders: {
     gap: 24
   },
-  topBar: {
+  controlOverlay: {
     ...StyleSheet.absoluteFillObject,
-    justifyContent: 'flex-start',
-    alignItems: 'flex-end'
-  },
-  topBarContent: {
-    width: '100%',
-    alignItems: 'flex-end',
+    paddingTop: 24,
     paddingHorizontal: 24,
-    paddingTop: 24
+    alignItems: 'stretch'
   },
-  settingsButton: {
-    padding: 8,
-    borderRadius: 16,
-    backgroundColor: '#ffffff12'
-  },
-  settingsIcon: {
-    fontSize: 20,
-    color: '#FFFFFF'
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: '#00000088'
-  },
-  modalContent: {
-    position: 'absolute',
-    left: 24,
-    right: 24,
-    top: '24%',
+  controlCard: {
     backgroundColor: palette.overlay,
     borderRadius: 24,
-    padding: 24,
-    gap: 24
+    padding: 20,
+    gap: 20,
+    alignSelf: 'stretch',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#FFFFFF14'
   },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#FFFFFF'
+  micRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16
+  },
+  statusDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7
+  },
+  statusDotActive: {
+    backgroundColor: palette.locked,
+    shadowColor: palette.locked,
+    shadowOffset: {width: 0, height: 0},
+    shadowOpacity: 0.6,
+    shadowRadius: 4
+  },
+  statusDotInactive: {
+    backgroundColor: '#FF453A'
+  },
+  micCopy: {
+    flex: 1,
+    gap: 4
+  },
+  micTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700'
+  },
+  micSubtitle: {
+    color: '#C8D5F2',
+    fontSize: 13
+  },
+  micActions: {
+    gap: 8
   },
   preferenceRow: {
     flexDirection: 'row',
@@ -226,6 +282,15 @@ const styles = StyleSheet.create({
     color: palette.quietText,
     fontSize: 14
   },
+  hapticsControl: {
+    alignItems: 'flex-end',
+    gap: 6
+  },
+  hapticsLabel: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '500'
+  },
   linkButton: {
     alignSelf: 'flex-start'
   },
@@ -233,17 +298,27 @@ const styles = StyleSheet.create({
     color: palette.locked,
     fontWeight: '600'
   },
-  closeButton: {
-    alignSelf: 'flex-end',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 18,
-    backgroundColor: palette.locked
+  secondaryButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#FFFFFF50',
+    alignItems: 'center'
   },
-  closeButtonText: {
-    color: '#021118',
-    fontWeight: '700',
-    fontSize: 15
+  micActionButton: {
+    borderColor: '#FF453A90'
+  },
+  secondaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  refreshButtonListening: {
+    borderColor: '#FFFFFF30'
+  },
+  refreshButtonMuted: {
+    borderColor: '#FF453A60'
   }
 });
 

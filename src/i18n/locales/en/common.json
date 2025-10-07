@@ -11,11 +11,20 @@
     "closeAd": "Close"
   },
   "tuner": {
-    "settings": "Settings",
     "hapticsTitle": "Guiding haptics",
     "hapticsDescription": "Feel a pulse when your note locks in tune.",
+    "hapticsLabel": "Haptics",
+    "hapticsAccessibility": "Toggle guidance haptics",
     "privacy": "Privacy policy",
-    "close": "Close"
+    "close": "Close",
+    "listeningTitle": "Listening",
+    "listeningActive": "Picking up your instrument in real time.",
+    "listeningCalm": "Standing by — play a note to begin.",
+    "micRevokedTitle": "Microphone off",
+    "micRevokedDescription": "Enable access to resume live tuning.",
+    "enableMic": "Enable microphone",
+    "openSettingsShort": "Open Settings",
+    "refreshMicStatus": "Refresh"
   },
   "privacy": {
     "title": "Privacy policy",

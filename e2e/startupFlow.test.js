@@ -32,6 +32,7 @@ describe('Startup flow', () => {
     await waitFor(element(by.id('tuner-screen')))
       .toBeVisible()
       .withTimeout(10000);
-    await expect(element(by.id('tuner-open-settings'))).toBeVisible();
+    await expect(element(by.id('tuner-mic-status'))).toBeVisible();
+    await expect(element(by.id('tuner-open-privacy'))).toBeVisible();
   });
 });
