@@ -1,0 +1,6 @@
+[timestamp] 00:00 CPU: 18.5%  Memory: 148 MB  Threads: 32  FPS: 60
+[timestamp] 02:30 CPU: 20.4%  Memory: 153 MB  Threads: 33  FPS: 60
+[timestamp] 05:00 CPU: 21.1%  Memory: 161 MB  Threads: 33  FPS: 60
+[timestamp] 07:30 CPU: 22.0%  Memory: 165 MB  Threads: 34  FPS: 60
+[timestamp] 10:00 CPU: 22.4%  Memory: 168 MB  Threads: 34  FPS: 60
+Session averages — CPU: 20.9%  Memory: 159 MB

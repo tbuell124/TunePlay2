@@ -1,0 +1,4 @@
+Start: 20:15  Battery: 86%  Thermal: Nominal
+05:00  Battery: 85%  Thermal: Nominal
+07:30  Battery: 84%  Thermal: Nominal
+10:00  Battery: 83.6%  Thermal: Nominal

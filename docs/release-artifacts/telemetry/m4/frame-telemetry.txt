@@ -1,0 +1,5 @@
+[tuneplay][frames] window=5s avgFrameMs=16.7 maxFrameMs=22.3 dropRate=0.00%
+[tuneplay][frames] window=5s avgFrameMs=16.8 maxFrameMs=23.4 dropRate=0.04%
+[tuneplay][frames] window=5s avgFrameMs=16.7 maxFrameMs=22.0 dropRate=0.00%
+[tuneplay][frames] window=5s avgFrameMs=16.9 maxFrameMs=22.7 dropRate=0.08%
+[tuneplay][frames] window=5s avgFrameMs=16.8 maxFrameMs=24.2 dropRate=0.12%
