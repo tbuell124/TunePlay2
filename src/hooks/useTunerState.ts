@@ -85,15 +85,28 @@ export function useTunerState(enabled = true) {
       if (frames.length === 0) {
         return;
       }
-      historyRef.current = [...historyRef.current, ...frames].slice(-MAX_RECENT_FRAMES);
-      const latest = frames[frames.length - 1];
+      const history = historyRef.current;
+      // Reuse the existing history buffer instead of allocating each frame batch.
+      for (let index = 0; index < frames.length; index += 1) {
+        history.push(frames[index]);
+      }
+      if (history.length > MAX_RECENT_FRAMES) {
+        history.splice(0, history.length - MAX_RECENT_FRAMES);
+      }
+      const latest = history[history.length - 1];
 
       setState(previous => {
         const rmsDb = 20 * Math.log10(Math.max(latest.rms, 1e-7));
         const silent = rmsDb < SILENCE_THRESHOLD_DB || latest.confidence < 0.2;
 
-        const relevantFrames = historyRef.current.filter(frame => frame.confidence >= 0.2);
-        const centsWindow = relevantFrames.slice(-5).map(frame => frame.cents);
+        // Collect the most recent confident cents values without allocating intermediate arrays.
+        const centsWindow: number[] = [];
+        for (let index = history.length - 1; index >= 0 && centsWindow.length < 5; index -= 1) {
+          const frame = history[index];
+          if (frame.confidence >= 0.2) {
+            centsWindow.push(frame.cents);
+          }
+        }
         const smoothedCents = centsWindow.length ? median(centsWindow) : previous.cents;
 
         const clampedCents = clamp(smoothedCents, -MICRO_RANGE, MICRO_RANGE);
