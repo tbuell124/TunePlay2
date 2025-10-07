@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <vector>
 
 #include "../audio/engine/PitchEngine.hpp"
 
@@ -43,14 +44,29 @@ class TunePlayAudioHostObject : public facebook::jsi::HostObject {
     double confidenceSum{0.0};
   };
 
+  struct TelemetryEvent {
+    double timestampSeconds{0.0};
+    std::size_t frameCount{0};
+    double averageLatencyMs{0.0};
+    double maxLatencyMs{0.0};
+    double averageProcessingMs{0.0};
+    double averageConfidence{0.0};
+    double cpuPercent{-1.0};
+    double memoryMb{-1.0};
+    double batteryPercent{-1.0};
+    int thermalState{-1};
+  };
+
   void recordTelemetry(double latencyMs, double processingMs, double confidence);
   void flushTelemetryIfNeeded(double nowSeconds);
 
   TelemetryBucket telemetry_{};
+  std::vector<TelemetryEvent> telemetryQueue_{};
 #else
   void recordTelemetry(double, double, double) {}
   void flushTelemetryIfNeeded(double) {}
 #endif
+  facebook::jsi::Value consumeTelemetry(facebook::jsi::Runtime& runtime);
 };
 
 void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,

@@ -19,6 +19,7 @@ constexpr const char* kStart = "start";
 constexpr const char* kStop = "stop";
 constexpr const char* kPoll = "poll";
 constexpr const char* kConfigure = "configure";
+constexpr const char* kConsumeTelemetry = "consumeTelemetry";
 constexpr const char* kIsRunning = "isRunning";
 
 facebook::jsi::Object frameToObject(facebook::jsi::Runtime& runtime,
@@ -69,6 +70,12 @@ facebook::jsi::Value TunePlayAudioHostObject::get(facebook::jsi::Runtime& runtim
         runtime, name, 1,
         [this](facebook::jsi::Runtime& rt, const facebook::jsi::Value&,
                const facebook::jsi::Value* args, size_t count) { return configure(rt, args, count); });
+  }
+  if (propName == kConsumeTelemetry) {
+    return facebook::jsi::Function::createFromHostFunction(
+        runtime, name, 0,
+        [this](facebook::jsi::Runtime& rt, const facebook::jsi::Value&,
+               const facebook::jsi::Value*, size_t) { return consumeTelemetry(rt); });
   }
   if (propName == kIsRunning) {
     return facebook::jsi::Value(isRunning_);
@@ -141,6 +148,32 @@ facebook::jsi::Value TunePlayAudioHostObject::configure(facebook::jsi::Runtime& 
   return facebook::jsi::Value::undefined();
 }
 
+facebook::jsi::Value TunePlayAudioHostObject::consumeTelemetry(facebook::jsi::Runtime& runtime) {
+#if TUNEPLAY_ENABLE_TELEMETRY
+  const auto size = telemetryQueue_.size();
+  auto array = facebook::jsi::Array(runtime, size);
+  std::size_t index = 0;
+  for (const auto& event : telemetryQueue_) {
+    auto object = facebook::jsi::Object(runtime);
+    object.setProperty(runtime, "timestamp", event.timestampSeconds);
+    object.setProperty(runtime, "frames", static_cast<double>(event.frameCount));
+    object.setProperty(runtime, "avgLatencyMs", event.averageLatencyMs);
+    object.setProperty(runtime, "maxLatencyMs", event.maxLatencyMs);
+    object.setProperty(runtime, "avgProcessingMs", event.averageProcessingMs);
+    object.setProperty(runtime, "avgConfidence", event.averageConfidence);
+    object.setProperty(runtime, "cpuPercent", event.cpuPercent);
+    object.setProperty(runtime, "memoryMb", event.memoryMb);
+    object.setProperty(runtime, "batteryPercent", event.batteryPercent);
+    object.setProperty(runtime, "thermalState", event.thermalState);
+    array.setValueAtIndex(runtime, index++, object);
+  }
+  telemetryQueue_.clear();
+  return array;
+#else
+  return facebook::jsi::Array(runtime, 0);
+#endif
+}
+
 void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,
                                  std::shared_ptr<tuneplay::audio::engine::PitchEngine> engine) {
   auto hostObject = std::make_shared<TunePlayAudioHostObject>(std::move(engine));
@@ -176,7 +209,19 @@ void TunePlayAudioHostObject::flushTelemetryIfNeeded(double nowSeconds) {
 
   const auto resourceSample = tuneplay::system::sampleSystemTelemetry();
 
+  TelemetryEvent event{};
+  event.timestampSeconds = nowSeconds;
+  event.frameCount = telemetry_.count;
+  event.averageLatencyMs = averageLatency;
+  event.maxLatencyMs = telemetry_.latencyMaxMs;
+  event.averageProcessingMs = averageProcessing;
+  event.averageConfidence = averageConfidence;
+
   if (resourceSample.has_value()) {
+    event.cpuPercent = resourceSample->cpuPercent;
+    event.memoryMb = resourceSample->memoryMb;
+    event.batteryPercent = resourceSample->batteryPercent;
+    event.thermalState = resourceSample->thermalState;
     std::printf(
         "[tuneplay][metrics] frames=%zu avgLatency=%.2fms maxLatency=%.2fms avgProcessing=%.2fms avgConfidence=%.2f cpu=%.1f%% memory=%.1fMB battery=%.0f%% thermal=%d\n",
         telemetry_.count, averageLatency, telemetry_.latencyMaxMs, averageProcessing, averageConfidence,
@@ -189,6 +234,8 @@ void TunePlayAudioHostObject::flushTelemetryIfNeeded(double nowSeconds) {
         "[tuneplay][metrics] frames=%zu avgLatency=%.2fms maxLatency=%.2fms avgProcessing=%.2fms avgConfidence=%.2f\n",
         telemetry_.count, averageLatency, telemetry_.latencyMaxMs, averageProcessing, averageConfidence);
   }
+
+  telemetryQueue_.push_back(event);
 
   telemetry_ = {};
   tuneplay::system::resetSystemTelemetryState();

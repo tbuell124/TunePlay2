@@ -5,9 +5,10 @@ baseline metrics gathered on an iPhone 15 Pro (iOS 18.1) using an instrumentatio
 
 ## Instrumentation inventory
 
-- **DSP latency logs.** `TunePlayAudioHostObject` prints aggregated latency batches every ~5 seconds
-  with average, max and processing latency along with average confidence. When instrumentation is
-  compiled in it also appends CPU %, resident memory, battery level and thermal state.
+- **DSP latency logs + overlay.** `TunePlayAudioHostObject` prints aggregated latency batches every
+  ~5 seconds with average, max and processing latency along with average confidence. When
+  instrumentation is compiled in it also appends CPU %, resident memory, battery level and thermal
+  state and pushes the payload into an in-app telemetry overlay exposed by `PerformanceTelemetry`.
 - **Frame timing telemetry.** `usePerformanceTelemetry` samples every `requestAnimationFrame` call and
   logs average frame duration plus drop rate in five-second windows. The hook is bundled but disabled
   in production builds via an environment flag.
