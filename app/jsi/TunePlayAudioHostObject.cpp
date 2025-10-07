@@ -8,6 +8,10 @@
 
 #include "../audio/engine/MonotonicClock.hpp"
 
+#if TUNEPLAY_ENABLE_TELEMETRY
+#include "../system/SystemTelemetry.hpp"
+#endif
+
 namespace tuneplay::jsi {
 
 namespace {
@@ -99,10 +103,14 @@ facebook::jsi::Value TunePlayAudioHostObject::poll(facebook::jsi::Runtime& runti
     const double latencyMs = std::max(0.0, (nowSeconds - frame.timestampSeconds) * 1000.0);
     const double processingMs =
         std::max(0.0, (frame.processedTimestampSeconds - frame.timestampSeconds) * 1000.0);
+#if TUNEPLAY_ENABLE_TELEMETRY
     recordTelemetry(latencyMs, processingMs, frame.confidence);
+#endif
     array.setValueAtIndex(runtime, index++, frameToObject(runtime, frame, latencyMs));
   }
+#if TUNEPLAY_ENABLE_TELEMETRY
   flushTelemetryIfNeeded(nowSeconds);
+#endif
   return array;
 }
 
@@ -140,6 +148,7 @@ void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,
   runtime.global().setProperty(runtime, "__tunePlayAudio", object);
 }
 
+#if TUNEPLAY_ENABLE_TELEMETRY
 void TunePlayAudioHostObject::recordTelemetry(double latencyMs, double processingMs, double confidence) {
   if (telemetry_.count == 0) {
     telemetry_.startedAt = tuneplay::audio::engine::monotonicSeconds();
@@ -165,11 +174,25 @@ void TunePlayAudioHostObject::flushTelemetryIfNeeded(double nowSeconds) {
   const double averageProcessing = telemetry_.processingSumMs / static_cast<double>(telemetry_.count);
   const double averageConfidence = telemetry_.confidenceSum / static_cast<double>(telemetry_.count);
 
-  std::printf(
-      "[tuneplay][metrics] frames=%zu avgLatency=%.2fms maxLatency=%.2fms avgProcessing=%.2fms avgConfidence=%.2f\n",
-      telemetry_.count, averageLatency, telemetry_.latencyMaxMs, averageProcessing, averageConfidence);
+  const auto resourceSample = tuneplay::system::sampleSystemTelemetry();
+
+  if (resourceSample.has_value()) {
+    std::printf(
+        "[tuneplay][metrics] frames=%zu avgLatency=%.2fms maxLatency=%.2fms avgProcessing=%.2fms avgConfidence=%.2f cpu=%.1f%% memory=%.1fMB battery=%.0f%% thermal=%d\n",
+        telemetry_.count, averageLatency, telemetry_.latencyMaxMs, averageProcessing, averageConfidence,
+        resourceSample->cpuPercent >= 0.0 ? resourceSample->cpuPercent : -1.0,
+        resourceSample->memoryMb >= 0.0 ? resourceSample->memoryMb : -1.0,
+        resourceSample->batteryPercent >= 0.0 ? resourceSample->batteryPercent : -1.0,
+        resourceSample->thermalState);
+  } else {
+    std::printf(
+        "[tuneplay][metrics] frames=%zu avgLatency=%.2fms maxLatency=%.2fms avgProcessing=%.2fms avgConfidence=%.2f\n",
+        telemetry_.count, averageLatency, telemetry_.latencyMaxMs, averageProcessing, averageConfidence);
+  }
 
   telemetry_ = {};
+  tuneplay::system::resetSystemTelemetryState();
 }
+#endif
 
 }  // namespace tuneplay::jsi

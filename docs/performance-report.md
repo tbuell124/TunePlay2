@@ -1,15 +1,18 @@
 # TunePlay Performance Instrumentation
 
 This document captures the instrumentation that now ships with TunePlay Zero Touch and the initial
-baseline metrics gathered on an iPhone 15 Pro (iOS 18.1) using the release build.
+baseline metrics gathered on an iPhone 15 Pro (iOS 18.1) using an instrumentation-enabled build.
 
 ## Instrumentation inventory
 
-- **DSP latency logs.** `TunePlayAudioHostObject` now prints aggregated latency batches every ~5 seconds
-  with average, max and processing latency along with average confidence.
+- **DSP latency logs.** `TunePlayAudioHostObject` prints aggregated latency batches every ~5 seconds
+  with average, max and processing latency along with average confidence. When instrumentation is
+  compiled in it also appends CPU %, resident memory, battery level and thermal state.
 - **Frame timing telemetry.** `usePerformanceTelemetry` samples every `requestAnimationFrame` call and
-  logs average frame duration plus drop rate in five-second windows.
-- **Battery and thermals.** Manual soak tests recorded battery and temperature over a ten-minute session.
+  logs average frame duration plus drop rate in five-second windows. The hook is bundled but disabled
+  in production builds via an environment flag.
+- **Battery and thermals.** Battery level and the iOS thermal state are sampled alongside the DSP
+  telemetry so the values appear in the `[tuneplay][metrics]` payload.
 
 ## Baseline results
 
@@ -24,14 +27,16 @@ baseline metrics gathered on an iPhone 15 Pro (iOS 18.1) using the release build
 
 ## Reproducing the measurements
 
-1. Build a release configuration: `npx react-native run-ios --configuration Release`.
-2. Launch the app on a physical device.
-3. Strum E2–E4 cycles for five minutes. The native logcat/Xcode console will emit
-   `[tuneplay][metrics]` entries summarising latency.
-4. Keep the tuner focused for the remaining five minutes to observe steady-state frame telemetry in
-   Metro logs prefixed with `[tuneplay][frames]`.
-5. For CPU and memory readings, attach Instruments → Time Profiler + Allocations to the running app and
-   record a two-minute trace.
-6. Capture battery change from iOS Settings → Battery before/after the ten-minute session.
+1. Enable the compile-time flag for native telemetry. In Xcode, add `TUNEPLAY_ENABLE_TELEMETRY=1` to the
+   "Other C++ Flags" build setting (or pass `OTHER_CPLUSPLUSFLAGS="-DTUNEPLAY_ENABLE_TELEMETRY=1"` when
+   invoking `xcodebuild`). For Metro, export `TUNEPLAY_PERF_TELEMETRY=1` before launching the bundler.
+2. Build a release configuration with the flags above: `TUNEPLAY_PERF_TELEMETRY=1 npx react-native run-ios --configuration Release`.
+3. Launch the app on a physical device.
+4. Strum E2–E4 cycles for five minutes. The native logcat/Xcode console will emit `[tuneplay][metrics]`
+   entries summarising latency, CPU, memory and battery.
+5. Keep the tuner focused for the remaining five minutes to observe steady-state frame telemetry in Metro
+   logs prefixed with `[tuneplay][frames]`.
+6. If deeper validation is needed, attach Instruments → Time Profiler + Allocations to cross-check the
+   on-device telemetry and capture a ten-minute battery delta in iOS Settings → Battery.
 
 Update the table above if future optimisations meaningfully alter the values.

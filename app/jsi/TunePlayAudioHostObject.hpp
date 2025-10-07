@@ -7,6 +7,14 @@
 
 #include "../audio/engine/PitchEngine.hpp"
 
+#ifndef TUNEPLAY_ENABLE_TELEMETRY
+#if defined(NDEBUG)
+#define TUNEPLAY_ENABLE_TELEMETRY 0
+#else
+#define TUNEPLAY_ENABLE_TELEMETRY 1
+#endif
+#endif
+
 namespace tuneplay::jsi {
 
 class TunePlayAudioHostObject : public facebook::jsi::HostObject {
@@ -23,6 +31,9 @@ class TunePlayAudioHostObject : public facebook::jsi::HostObject {
   facebook::jsi::Value poll(facebook::jsi::Runtime& runtime, const facebook::jsi::Value* args, size_t count);
   facebook::jsi::Value configure(facebook::jsi::Runtime& runtime, const facebook::jsi::Value* args, size_t count);
 
+  std::shared_ptr<tuneplay::audio::engine::PitchEngine> engine_;
+  bool isRunning_{false};
+#if TUNEPLAY_ENABLE_TELEMETRY
   struct TelemetryBucket {
     double startedAt{0.0};
     std::size_t count{0};
@@ -35,9 +46,11 @@ class TunePlayAudioHostObject : public facebook::jsi::HostObject {
   void recordTelemetry(double latencyMs, double processingMs, double confidence);
   void flushTelemetryIfNeeded(double nowSeconds);
 
-  std::shared_ptr<tuneplay::audio::engine::PitchEngine> engine_;
-  bool isRunning_{false};
   TelemetryBucket telemetry_{};
+#else
+  void recordTelemetry(double, double, double) {}
+  void flushTelemetryIfNeeded(double) {}
+#endif
 };
 
 void installTunePlayAudioBinding(facebook::jsi::Runtime& runtime,
