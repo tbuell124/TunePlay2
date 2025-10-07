@@ -17,8 +17,10 @@ const LOCK_CONFIDENCE = 0.75;
 const NEAR_CONFIDENCE = 0.6;
 const APPROACH_CONFIDENCE = 0.5;
 const MIN_LEVEL_DB = -60;
-const APPROACH_INTERVAL_MS = 600;
+const APPROACH_MIN_INTERVAL_MS = 320;
+const APPROACH_MAX_INTERVAL_MS = 640;
 const NEAR_INTERVAL_MS = 420;
+const NEAR_BUZZ_GAP_MS = 110;
 const DOUBLE_TICK_GAP_MS = 140;
 const SUSTAINED_LOCK_MS = 400;
 
@@ -39,11 +41,15 @@ export function useHaptics({
   const lastNearTrigger = useRef(0);
   const lockCelebrated = useRef(false);
   const doubleTickTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nearBuzzTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (doubleTickTimeout.current) {
         clearTimeout(doubleTickTimeout.current);
+      }
+      if (nearBuzzTimeout.current) {
+        clearTimeout(nearBuzzTimeout.current);
       }
     };
   }, []);
@@ -51,11 +57,27 @@ export function useHaptics({
   useEffect(() => {
     if (!enabled) {
       lockCelebrated.current = false;
+      if (doubleTickTimeout.current) {
+        clearTimeout(doubleTickTimeout.current);
+        doubleTickTimeout.current = null;
+      }
+      if (nearBuzzTimeout.current) {
+        clearTimeout(nearBuzzTimeout.current);
+        nearBuzzTimeout.current = null;
+      }
       return;
     }
 
     if (isSilent || levelDb < MIN_LEVEL_DB) {
       lockCelebrated.current = false;
+      if (doubleTickTimeout.current) {
+        clearTimeout(doubleTickTimeout.current);
+        doubleTickTimeout.current = null;
+      }
+      if (nearBuzzTimeout.current) {
+        clearTimeout(nearBuzzTimeout.current);
+        nearBuzzTimeout.current = null;
+      }
       return;
     }
 
@@ -70,6 +92,10 @@ export function useHaptics({
         }, DOUBLE_TICK_GAP_MS);
         lockCelebrated.current = true;
       }
+      if (nearBuzzTimeout.current) {
+        clearTimeout(nearBuzzTimeout.current);
+        nearBuzzTimeout.current = null;
+      }
       return;
     }
 
@@ -78,13 +104,32 @@ export function useHaptics({
     if (absoluteCents <= NEAR_THRESHOLD_CENTS && confidence >= NEAR_CONFIDENCE) {
       if (now - lastNearTrigger.current >= NEAR_INTERVAL_MS) {
         ReactNativeHapticFeedback.trigger('notificationWarning', HAPTIC_OPTIONS);
+        if (nearBuzzTimeout.current) {
+          clearTimeout(nearBuzzTimeout.current);
+        }
+        nearBuzzTimeout.current = setTimeout(() => {
+          ReactNativeHapticFeedback.trigger('impactLight', HAPTIC_OPTIONS);
+          nearBuzzTimeout.current = null;
+        }, NEAR_BUZZ_GAP_MS);
         lastNearTrigger.current = now;
       }
       return;
     }
 
+    if (nearBuzzTimeout.current) {
+      clearTimeout(nearBuzzTimeout.current);
+      nearBuzzTimeout.current = null;
+    }
+
     if (absoluteCents <= APPROACH_THRESHOLD_CENTS && confidence >= APPROACH_CONFIDENCE) {
-      if (now - lastApproachTrigger.current >= APPROACH_INTERVAL_MS) {
+      const approachRatio = Math.min(
+        1,
+        Math.max(0, (APPROACH_THRESHOLD_CENTS - absoluteCents) / (APPROACH_THRESHOLD_CENTS - NEAR_THRESHOLD_CENTS))
+      );
+      const intervalRange = APPROACH_MAX_INTERVAL_MS - APPROACH_MIN_INTERVAL_MS;
+      const dynamicInterval = APPROACH_MAX_INTERVAL_MS - intervalRange * approachRatio;
+
+      if (now - lastApproachTrigger.current >= dynamicInterval) {
         ReactNativeHapticFeedback.trigger('impactLight', HAPTIC_OPTIONS);
         lastApproachTrigger.current = now;
       }
