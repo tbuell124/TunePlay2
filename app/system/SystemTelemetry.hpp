@@ -2,7 +2,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <optional>
+
+#if defined(__ANDROID__)
+#include <android/api-level.h>
+#include <ctime>
+#include <unistd.h>
+#if __ANDROID_API__ >= 29
+#include <android/thermal.h>
+#endif
+#endif
 
 #include "../audio/engine/MonotonicClock.hpp"
 
@@ -84,6 +94,82 @@ inline int fetchThermalState() {
 }
 #endif
 
+#if defined(__ANDROID__)
+/**
+ * Reads the CPU time consumed by the current process so we can calculate usage deltas across
+ * successive telemetry samples. The value is returned in seconds and includes both user and kernel
+ * time.
+ */
+inline std::optional<double> fetchProcessCpuSeconds() {
+  timespec ts{};
+  if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) != 0) {
+    return std::nullopt;
+  }
+  return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) / 1'000'000'000.0;
+}
+
+/**
+ * Reads the resident set size for the app process by parsing /proc/self/statm. The value is
+ * converted to megabytes for consistency with the iOS telemetry payload.
+ */
+inline std::optional<double> fetchResidentMemoryMb() {
+  const long pageSize = sysconf(_SC_PAGESIZE);
+  if (pageSize <= 0) {
+    return std::nullopt;
+  }
+
+  std::ifstream statm("/proc/self/statm");
+  if (!statm.is_open()) {
+    return std::nullopt;
+  }
+
+  long totalPages = 0;
+  long residentPages = 0;
+  statm >> totalPages >> residentPages;
+  if (statm.fail() || residentPages < 0) {
+    return std::nullopt;
+  }
+
+  const double bytes = static_cast<double>(residentPages) * static_cast<double>(pageSize);
+  return bytes / (1024.0 * 1024.0);
+}
+
+/**
+ * Returns the battery percentage by reading the standard sysfs power supply capacity node. When the
+ * file is missing (e.g. emulator or devices that hide the metric) the function falls back to -1.
+ */
+inline double fetchBatteryPercent() {
+  std::ifstream capacity("/sys/class/power_supply/battery/capacity");
+  if (!capacity.is_open()) {
+    return -1.0;
+  }
+
+  double percent = -1.0;
+  capacity >> percent;
+  if (capacity.fail()) {
+    return -1.0;
+  }
+
+  return std::clamp(percent, 0.0, 100.0);
+}
+
+/**
+ * Returns the Android thermal status when the platform API exposes it (API 29+). The value mirrors
+ * the enum published by the `AThermalStatus` documentation. Older versions report -1 to indicate an
+ * unknown state.
+ */
+inline int fetchThermalState() {
+#if __ANDROID_API__ >= 29
+  if (AThermalManager* manager = AThermal_acquireManager()) {
+    const auto status = AThermal_getCurrentThermalStatus(manager);
+    AThermal_releaseManager(manager);
+    return static_cast<int>(status);
+  }
+#endif
+  return -1;
+}
+#endif
+
 }  // namespace detail
 
 inline void resetSystemTelemetryState() {
@@ -131,6 +217,37 @@ inline std::optional<Sample> sampleSystemTelemetry() {
   sample.batteryPercent = -1.0;
   sample.thermalState = -1;
 #endif
+
+  return sample;
+#elif defined(__ANDROID__)
+  detail::TelemetryState& state = detail::telemetryState();
+
+  Sample sample{};
+
+  // Compute CPU utilisation by tracking deltas of the POSIX process clock.
+  const auto cpuSecondsOpt = detail::fetchProcessCpuSeconds();
+  const double nowSeconds = tuneplay::audio::engine::monotonicSeconds();
+  if (cpuSecondsOpt.has_value()) {
+    if (state.hasCpuSample) {
+      const double deltaCpu = cpuSecondsOpt.value() - state.lastCpuSeconds;
+      const double deltaTime = nowSeconds - state.lastTimestampSeconds;
+      if (deltaTime > 0.0) {
+        sample.cpuPercent = std::max(0.0, (deltaCpu / deltaTime) * 100.0);
+      }
+    }
+
+    state.lastCpuSeconds = cpuSecondsOpt.value();
+    state.lastTimestampSeconds = nowSeconds;
+    state.hasCpuSample = true;
+  }
+
+  // Populate resident memory when /proc is available.
+  if (const auto residentMb = detail::fetchResidentMemoryMb(); residentMb.has_value()) {
+    sample.memoryMb = residentMb.value();
+  }
+
+  sample.batteryPercent = detail::fetchBatteryPercent();
+  sample.thermalState = detail::fetchThermalState();
 
   return sample;
 #else

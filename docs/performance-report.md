@@ -14,6 +14,9 @@ baseline metrics gathered on an iPhone 15 Pro (iOS 18.1) using an instrumentatio
   in production builds via an environment flag.
 - **Battery and thermals.** Battery level and the iOS thermal state are sampled alongside the DSP
   telemetry so the values appear in the `[tuneplay][metrics]` payload.
+- **Android system telemetry.** On Android 10+ devices the native layer now samples process CPU time,
+  resident set size, battery percentage and the platform thermal status using the NDK APIs and
+  `/proc` metrics so telemetry parity exists between iOS and Android builds.
 
 ## Baseline results
 
