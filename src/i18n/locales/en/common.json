@@ -24,7 +24,17 @@
     "micRevokedDescription": "Enable access to resume live tuning.",
     "enableMic": "Enable microphone",
     "openSettingsShort": "Open Settings",
-    "refreshMicStatus": "Refresh"
+    "refreshMicStatus": "Refresh",
+    "accessibility": {
+      "listening": "Listening for pitch.",
+      "noteUnknown": "No note detected yet.",
+      "locked": "{{note}} in tune.",
+      "sharp": "{{note}} {{cents}} cents sharp.",
+      "flat": "{{note}} {{cents}} cents flat.",
+      "hint": "Adjust your tuning until you hear the lock feedback.",
+      "accidentalSharp": "sharp",
+      "accidentalFlat": "flat"
+    }
   },
   "privacy": {
     "title": "Privacy policy",
