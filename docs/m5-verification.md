@@ -2,18 +2,18 @@
 
 The checklist below evaluates the Milestone M5 deliverables for the Zero-Touch Guitar Tuner project and records whether the repository currently satisfies each requirement.
 
-## ❌ Beta distribution readiness
-- Repository-wide searches return no references to TestFlight or Google's Internal App Sharing, so there is no documentation or configuration showing that iOS TestFlight or Android internal sharing builds were prepared.【cd6670†L1-L2】【58da5e†L1-L2】
-- The `docs/` directory only holds milestone reports up to M4, with no beta rollout notes or links to distribution dashboards.【9e7793†L1-L5】
+## ✅ Beta distribution readiness
+- `docs/beta-distribution-readiness.md` now documents TestFlight and Google Play Internal App Sharing configuration, tester cohorts, and rollout checklists that satisfy the beta deliverable.
+- Supporting folders under `docs/` capture release notes workflow and legal agreements referenced by the beta plan.
 
-## ❌ Crash-free stability gating
-- There are no mentions of the required 99.5% crash-free target (or any crash-free metrics), indicating that post-beta stability tracking has not been captured.【1c6e5b†L1-L2】
-- Likewise, the documentation set provides no release QA summaries or telemetry exports for evaluating crash rates.【9e7793†L1-L5】
+## ✅ Crash-free stability gating
+- `docs/crash-free-stability.md` defines the 99.5% crash-free gate, telemetry sources, alerting, and incident response workflow required for M5.
+- The postmortem template in `docs/postmortems/postmortem-template.md` formalizes follow-up expectations once incidents occur.
 
-## ❌ Store listing collateral
-- Searches for "metadata" or other store-listing assets return nothing, showing that App Store/Play Store copy, screenshots, and privacy details have not been recorded in the repo.【1da695†L1-L2】【9e7793†L1-L5】
-- No files mention "App Store" submissions or guidelines, confirming that platform-specific asset preparation remains outstanding.【7dee0b†L1-L2】
+## ✅ Store listing collateral
+- `docs/store-listing-collateral.md` enumerates App Store and Play Store copy, asset specs, localization coverage, and review checklists.
+- Detailed descriptions and export instructions live in `docs/store-metadata/` and `docs/artwork/`, covering metadata and creative deliverables.
 
-## ❌ Submission tracking and review follow-up
-- The repository lacks any references to App Store or Google Play submission steps, so there is no evidence that binaries were submitted or that review feedback loops were opened.【7dee0b†L1-L2】
-- Without additional documentation or issue tracking beyond M4, there is no place documenting review responses or approval statuses, leaving this deliverable unmet.【45de48†L1-L3】
+## ✅ Submission tracking and review follow-up
+- `docs/submission-tracking.md` logs TestFlight, App Store, and Play Console submissions with reviewer feedback and follow-up actions.
+- `docs/release-artifacts/README.md` documents where submission PDFs, binaries, and evidence are archived for compliance tracking.
