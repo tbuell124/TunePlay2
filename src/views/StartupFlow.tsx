@@ -31,7 +31,13 @@ const StartupFlow: React.FC = () => {
   }, [privacyReady, privacyState.preferences.lastConsentStatus]);
 
   const {state: hapticsState, setEnabled: setHapticsEnabled} = useHapticsPreference();
-  const {status: micStatus, requesting, requestPermission, openSystemSettings} = useMicrophonePermission();
+  const {
+    status: micStatus,
+    requesting,
+    requestPermission,
+    openSystemSettings,
+    refresh: refreshMicStatus
+  } = useMicrophonePermission();
 
   const [phase, setPhase] = useState<Phase>('splash');
   const [splashComplete, setSplashComplete] = useState(false);
@@ -278,11 +284,15 @@ const StartupFlow: React.FC = () => {
   if (phase === 'ready' && privacyReady) {
     return (
       <TunerScreen
-        enabled
+        enabled={micStatus === 'granted'}
         hapticsEnabled={hapticsState.enabled}
         onToggleHaptics={setHapticsEnabled}
         adsEnabled={adsEnabled}
         requestNonPersonalizedAdsOnly={!!requestNonPersonalizedAdsOnly}
+        micStatus={micStatus}
+        onRequestMicPermission={requestPermission}
+        onOpenMicSettings={openSystemSettings}
+        onRefreshMicStatus={refreshMicStatus}
       />
     );
   }
