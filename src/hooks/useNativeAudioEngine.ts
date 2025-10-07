@@ -22,13 +22,20 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
 
     const tick = () => {
       const frames = pollFrames();
-      if (frames.length > 0) {
+      const hasFrames = frames.length > 0;
+      if (hasFrames) {
         onFrames(frames);
       }
-      if (isMounted) {
-        timer = setTimeout(tick, 8);
-      }
+      scheduleNextPoll(hasFrames ? 8 : 24);
     };
+
+    function scheduleNextPoll(delay: number) {
+      // Bias the poll cadence towards lower CPU usage when the engine is idle/silent.
+      if (!isMounted) {
+        return;
+      }
+      timer = setTimeout(tick, delay);
+    }
 
     const handleAppStateChange = (nextState: string) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
