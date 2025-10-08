@@ -7,7 +7,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "tuneplayzerotouch",
-    "icon": "./assets/app-icon.svg",
+    "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "automatic",
     "androidStatusBar": {
       "translucent": false,
@@ -22,21 +22,23 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "TunePlay listens to the guitar through the microphone to help you tune hands free.",
         "NSUserTrackingUsageDescription": "Tracking permission allows us to show relevant ads and respect your privacy choices.",
-        "UIBackgroundModes": ["audio"],
-        "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511"
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "GADApplicationIdentifier": "ca-app-pub-8222544146876760~2326040428"
       },
       "entitlements": {
         "aps-environment": "development",
         "com.apple.developer.networking.wifi-info": true
       },
-      "googleServicesFile": "./ios/Firebase/GoogleService-Info.plist"
+      "googleServicesFile": "GoogleService-Info.plist"
     },
     "android": {
       "package": "com.tuneplay.zerotouch",
       "googleServicesFile": "./android/app/google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon-foreground.svg",
-        "backgroundColor": "#050505"
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundColor": "#000000"
       },
       "permissions": [
         "android.permission.INTERNET",
@@ -58,6 +60,10 @@
       "privacy": {
         "analyticsOptInDefault": false
       }
-    }
+    },
+    "plugins": []
+  },
+  "react-native-google-mobile-ads": {
+    "ios_app_id": "ca-app-pub-8222544146876760~2326040428"
   }
 }

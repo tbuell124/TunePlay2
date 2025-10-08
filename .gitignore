@@ -1,43 +1,22 @@
-# Node modules
+# Node / Expo
 node_modules/
-
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-*.log
-
-# Metro
 .expo/
 .expo-shared/
+npm-debug.log
+yarn-error.log
 
-# React Native build artifacts
-android/.gradle/
-android/app/build/
-android/build/
-android/local.properties
-android/app/google-services.json
-*.keystore
-
+# iOS
 ios/Pods/
 ios/build/
+ios/*.xcuserdatad/
 ios/DerivedData/
-*.xcworkspace
-*.xcuserstate
-*.xcuserdata/
-ios/**/GoogleService-Info.plist
 
-# Firebase and EAS artifacts
-eas-cache/
+# Android
+android/.gradle/
+android/build/
 
-# Misc
+# OS
 .DS_Store
-.idea/
-.vscode/
-*.iml
-*.orig
-*.swp
-.env
-.env.*
-coverage/
-dist/
+
+# Firebase secrets (keep the real file local)
+GoogleService-Info.plist

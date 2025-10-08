@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "start": "react-native start",
-    "ios": "react-native run-ios",
+    "ios": "expo run:ios",
     "ios:bootstrap": "react-native run-ios --installPods --no-packager",
-    "android": "react-native run-android",
+    "android": "expo run:android",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
