@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Application label displayed across Android surfaces. -->
+    <string name="app_name">TunePlay Zero Touch</string>
+    <!-- Default AdMob application identifier (test identifier by default). -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
