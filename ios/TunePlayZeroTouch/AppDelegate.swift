@@ -87,9 +87,74 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
     // without depending on Expo's transient virtual entry file. This keeps the
     // development client working even after adding native assets like images
     // or plist resources.
-    return RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    let metroURL = RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+
+    // Prefer the developer server when it is reachable so live reloading keeps
+    // working. If the server is offline (common when testing on device away
+    // from Metro) fall back to the embedded bundle so the app still launches.
+    if let metroURL, isMetroReachable(metroURL) {
+      return metroURL
+    }
+
+    if let packagedURL = packagedJavaScriptURL() {
+      return packagedURL
+    }
+
+    return metroURL
 #else
-    return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    return packagedJavaScriptURL()
 #endif
+  }
+
+  /// Returns the packaged `main.jsbundle` produced by the "Bundle React Native
+  /// code and images" build phase.
+  private func packagedJavaScriptURL() -> URL? {
+    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+  }
+
+  /// Performs a quick reachability probe against the Metro status endpoint to
+  /// determine whether the development server is available.
+  private func isMetroReachable(_ bundleURL: URL) -> Bool {
+    guard let statusURL = metroStatusURL(from: bundleURL) else {
+      return false
+    }
+
+    let semaphore = DispatchSemaphore(value: 0)
+    var isReachable = false
+
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = 0.3
+    configuration.timeoutIntervalForResource = 0.3
+
+    let session = URLSession(configuration: configuration)
+    let task = session.dataTask(with: statusURL) { _, response, _ in
+      if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
+        isReachable = true
+      }
+      semaphore.signal()
+    }
+
+    task.resume()
+
+    let waitResult = semaphore.wait(timeout: .now() + .milliseconds(500))
+    if waitResult == .timedOut {
+      task.cancel()
+    }
+
+    session.invalidateAndCancel()
+    return isReachable
+  }
+
+  /// Converts the Metro bundle URL into its `/status` endpoint so we can probe
+  /// the development server without downloading the entire bundle.
+  private func metroStatusURL(from bundleURL: URL) -> URL? {
+    guard var components = URLComponents(url: bundleURL, resolvingAgainstBaseURL: false) else {
+      return nil
+    }
+
+    components.path = "/status"
+    components.query = nil
+    components.fragment = nil
+    return components.url
   }
 }
