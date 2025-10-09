@@ -30,7 +30,7 @@ public class AppDelegate: ExpoAppDelegate {
   /// default implementation, so we hand the system an explicit scene
   /// configuration that uses our `SceneDelegate`.
   @available(iOS 13.0, *)
-  public override func application(
+  public func application(
     _ application: UIApplication,
     configurationForConnecting connectingSceneSession: UISceneSession,
     options: UIScene.ConnectionOptions
@@ -46,11 +46,11 @@ public class AppDelegate: ExpoAppDelegate {
   }
 
   @available(iOS 13.0, *)
-  public override func application(
+  public func application(
     _ application: UIApplication,
     didDiscardSceneSessions sceneSessions: Set<UISceneSession>
   ) {
-    super.application(application, didDiscardSceneSessions: sceneSessions)
+    super.application?(application, didDiscardSceneSessions: sceneSessions)
   }
 
   // Linking API
