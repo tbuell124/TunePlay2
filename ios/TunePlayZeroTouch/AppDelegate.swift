@@ -1,4 +1,5 @@
 import Expo
+import Network
 import React
 import ReactAppDependencyProvider
 import UIKit
@@ -83,13 +84,81 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
 
   override func bundleURL() -> URL? {
 #if DEBUG
-    // Point Metro to the standard React Native entry file so the app can boot
-    // without depending on Expo's transient virtual entry file. This keeps the
-    // development client working even after adding native assets like images
-    // or plist resources.
+    if shouldAttemptToUseMetro(),
+      let metroURL = RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index"),
+      isMetroReachable(at: metroURL)
+    {
+      // Prefer the developer Metro server when it is reachable so that live
+      // reload and other development workflows continue to function.
+      return metroURL
+    }
+
+    // Fall back to the packaged bundle when the Metro server is not available
+    // so the debug build still launches without requiring the local network.
+    if let bundledURL = Bundle.main.url(forResource: "main", withExtension: "jsbundle") {
+      return bundledURL
+    }
+
+    // As a final fallback, return the Metro URL so failures remain obvious
+    // during development in the rare case the bundled resource is missing.
     return RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
 #else
     return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif
   }
+
+#if DEBUG
+  /// Determines whether we should even attempt to connect to the Metro
+  /// development server. Developers can force-enable Metro by passing the
+  /// `--use-metro` launch argument or `USE_METRO=1` environment variable.
+  private func shouldAttemptToUseMetro() -> Bool {
+    let arguments = ProcessInfo.processInfo.arguments
+    let environment = ProcessInfo.processInfo.environment
+
+    if arguments.contains("--use-metro") || environment["USE_METRO"] == "1" {
+      return true
+    }
+
+    if arguments.contains("--no-metro") || environment["USE_METRO"] == "0" {
+      return false
+    }
+
+    return true
+  }
+
+  /// Performs a lightweight TCP reachability probe so we can gracefully fall
+  /// back to the packaged JavaScript bundle when Metro is not accessible.
+  private func isMetroReachable(at url: URL) -> Bool {
+    guard
+      let host = url.host,
+      let portValue = url.port ?? URLComponents(url: url, resolvingAgainstBaseURL: false)?.port,
+      let port = NWEndpoint.Port(rawValue: UInt16(portValue))
+    else {
+      return false
+    }
+
+    let semaphore = DispatchSemaphore(value: 0)
+    var reachable = false
+    let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp)
+
+    connection.stateUpdateHandler = { state in
+      switch state {
+      case .ready:
+        reachable = true
+        semaphore.signal()
+      case .failed, .cancelled:
+        semaphore.signal()
+      default:
+        break
+      }
+    }
+
+    connection.start(queue: DispatchQueue.global(qos: .utility))
+
+    let timeoutResult = semaphore.wait(timeout: .now() + .milliseconds(500))
+    connection.cancel()
+
+    return reachable && timeoutResult == .success
+  }
+#endif
 }
