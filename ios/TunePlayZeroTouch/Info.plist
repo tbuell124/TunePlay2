@@ -45,6 +45,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_http._tcp.</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>TunePlay needs local network access to connect to development servers and devices on your network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>TunePlay listens to the guitar through the microphone to help you tune hands free.</string>
 	<key>NSUserTrackingUsageDescription</key>
