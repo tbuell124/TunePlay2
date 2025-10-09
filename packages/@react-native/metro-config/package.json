@@ -1,0 +1,5 @@
+{
+  "name": "@react-native/metro-config",
+  "version": "0.81.4-tuneplay-shim",
+  "main": "index.js"
+}
