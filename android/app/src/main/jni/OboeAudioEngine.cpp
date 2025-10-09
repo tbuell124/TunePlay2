@@ -15,16 +15,16 @@ OboeAudioEngine::OboeAudioEngine(std::shared_ptr<tuneplay::audio::engine::PitchE
 
 OboeAudioEngine::~OboeAudioEngine() { stop(); }
 
-bool OboeAudioEngine::start() {
+OboeAudioEngine::StartResult OboeAudioEngine::start() {
   std::lock_guard<std::mutex> lock(mutex_);
   if (!pitchEngine_) {
     __android_log_print(ANDROID_LOG_ERROR, kTag, "PitchEngine is null; cannot start audio");
-    return false;
+    return {StartStatus::PitchEngineUnavailable};
   }
 
   if (!openStreamLocked()) {
     closeStreamLocked();
-    return false;
+    return {StartStatus::StreamOpenFailed};
   }
 
   const auto result = stream_->requestStart();
@@ -32,11 +32,11 @@ bool OboeAudioEngine::start() {
     __android_log_print(ANDROID_LOG_ERROR, kTag, "Failed to start Oboe stream: %s",
                         oboe::convertToText(result));
     closeStreamLocked();
-    return false;
+    return {StartStatus::StreamStartFailed};
   }
 
   started_.store(true);
-  return true;
+  return {StartStatus::Success};
 }
 
 void OboeAudioEngine::stop() {

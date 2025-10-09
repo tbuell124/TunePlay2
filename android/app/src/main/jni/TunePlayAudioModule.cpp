@@ -70,20 +70,21 @@ Java_com_tuneplayaudio_TunePlayAudioModule_nativeEnsureEngine(JNIEnv*, jobject) 
   ensureAudioEngineLocked();
 }
 
-extern "C" JNIEXPORT jboolean JNICALL
+extern "C" JNIEXPORT jint JNICALL
 Java_com_tuneplayaudio_TunePlayAudioModule_nativeStart(JNIEnv*, jobject) {
   std::lock_guard<std::mutex> lock(globalMutex());
   ensureAudioEngineLocked();
   auto& audioEngine = globalAudioEngine();
   if (!audioEngine) {
-    return JNI_FALSE;
+    return static_cast<jint>(tuneplay::audio::android::OboeAudioEngine::StartStatus::PitchEngineUnavailable);
   }
 
   if (audioEngine->isRunning()) {
     audioEngine->stop();
   }
 
-  return audioEngine->start() ? JNI_TRUE : JNI_FALSE;
+  const auto result = audioEngine->start();
+  return static_cast<jint>(result.status);
 }
 
 extern "C" JNIEXPORT void JNICALL

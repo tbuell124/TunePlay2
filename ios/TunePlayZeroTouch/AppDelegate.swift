@@ -88,19 +88,32 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
     // development client working even after adding native assets like images
     // or plist resources.
     let metroURL = RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    let packagedURL = packagedJavaScriptURL()
+    let preferMetro = ProcessInfo.processInfo.environment["TUNEPLAY_USE_METRO"] == "1"
 
-    // Prefer the developer server when it is reachable so live reloading keeps
-    // working. If the server is offline (common when testing on device away
-    // from Metro) fall back to the embedded bundle so the app still launches.
+    if preferMetro, let metroURL, isMetroReachable(metroURL) {
+      return metroURL
+    }
+
+    if let packagedURL {
+      if preferMetro {
+        NSLog("[TunePlay] Metro requested but unreachable; falling back to packaged bundle")
+      } else if let metroURL, isMetroReachable(metroURL) {
+        NSLog("[TunePlay] Using packaged bundle by default; set TUNEPLAY_USE_METRO=1 to prefer Metro")
+      }
+      return packagedURL
+    }
+
     if let metroURL, isMetroReachable(metroURL) {
       return metroURL
     }
 
-    if let packagedURL = packagedJavaScriptURL() {
-      return packagedURL
+    if let metroURL {
+      NSLog("[TunePlay] Unable to locate packaged JS bundle and Metro is unreachable")
+      return metroURL
     }
 
-    return metroURL
+    return nil
 #else
     return packagedJavaScriptURL()
 #endif

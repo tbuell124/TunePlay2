@@ -39,7 +39,9 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
 
     const handleAppStateChange = (nextState: string) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
-        startEngine().catch(console.error);
+        startEngine().catch(error => {
+          console.error('[audio] Failed to resume native audio engine', error);
+        });
       } else if (nextState.match(/inactive|background/)) {
         stopEngine();
       }
@@ -52,7 +54,9 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
       .then(() => {
         tick();
       })
-      .catch(console.error);
+      .catch(error => {
+        console.error('[audio] Failed to start native audio engine', error);
+      });
 
     const subscription = AppState.addEventListener('change', handleAppStateChange);
 
