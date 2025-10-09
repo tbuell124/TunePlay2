@@ -39,7 +39,11 @@ public class AppDelegate: ExpoAppDelegate {
       name: "Default Configuration",
       sessionRole: connectingSceneSession.role
     )
-    configuration.delegateClass = SceneDelegate.self
+    if let sceneDelegateClass = NSClassFromString("TunePlayZeroTouch.SceneDelegate") ??
+      NSClassFromString("SceneDelegate")
+    {
+      configuration.delegateClass = sceneDelegateClass
+    }
     configuration.storyboard = nil
 
     return configuration
@@ -50,7 +54,9 @@ public class AppDelegate: ExpoAppDelegate {
     _ application: UIApplication,
     didDiscardSceneSessions sceneSessions: Set<UISceneSession>
   ) {
-    super.application?(application, didDiscardSceneSessions: sceneSessions)
+    // ExpoAppDelegate currently does not override this method, so there is no
+    // superclass implementation to invoke. Leaving an explicit body makes the
+    // lifecycle hook available for future work without triggering warnings.
   }
 
   // Linking API

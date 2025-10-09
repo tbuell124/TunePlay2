@@ -4,6 +4,8 @@ import UIKit
 /// iOS is moving toward requiring scene adoption, so we construct the
 /// application window and bootstrap React Native here instead of in the
 /// application delegate.
+@available(iOS 13.0, *)
+@objc(SceneDelegate)
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
 
