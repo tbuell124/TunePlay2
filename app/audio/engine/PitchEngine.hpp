@@ -1,7 +1,9 @@
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 #include "../dsp/pitch_mpm.hpp"
@@ -29,7 +31,7 @@ class PitchEngine {
 
   void reset();
 
-  [[nodiscard]] Configuration configuration() const { return configuration_; }
+  [[nodiscard]] Configuration configuration() const;
 
   void applyConfiguration(const Configuration& configuration);
 
@@ -47,7 +49,10 @@ class PitchEngine {
   std::size_t accumulated_{0};
   double lastTimestamp_{0.0};
   engine::RingBuffer<dsp::PitchFrame> ringBuffer_;
-  std::mutex mutex_;
+  mutable std::mutex configurationMutex_;
+  std::optional<Configuration> pendingConfiguration_;
+  std::atomic<bool> configurationDirty_{false};
+  std::atomic<bool> resetRequested_{false};
 };
 
 }  // namespace tuneplay::audio::engine

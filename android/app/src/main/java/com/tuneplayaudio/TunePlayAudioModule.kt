@@ -61,11 +61,12 @@ class TunePlayAudioModule(reactContext: ReactApplicationContext) :
         reactApplicationContext.runOnNativeModulesQueueThread {
             try {
                 ensureEngineCreated()
-                val started = nativeStart()
-                if (started) {
+                val status = EngineStartStatus.fromNative(nativeStart())
+                if (status == EngineStartStatus.SUCCESS) {
                     promise.resolve(true)
                 } else {
-                    promise.reject("audio_start_failed", "AAudio engine failed to start")
+                    Log.w(TAG, "Native audio engine failed with status: ${status.errorCode}")
+                    promise.reject(status.errorCode, status.message)
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed to start audio engine", t)
@@ -95,7 +96,25 @@ class TunePlayAudioModule(reactContext: ReactApplicationContext) :
     }
 
     private external fun nativeInstall(jsRuntimePointer: Long): Boolean
-    private external fun nativeStart(): Boolean
+    private external fun nativeStart(): Int
+
+    private enum class EngineStartStatus(
+        val nativeCode: Int,
+        val errorCode: String,
+        val message: String,
+    ) {
+        SUCCESS(0, "audio_start_success", "Audio engine started"),
+        ENGINE_UNAVAILABLE(1, "audio_start_engine_unavailable", "Pitch engine is unavailable"),
+        STREAM_OPEN_FAILED(2, "audio_start_stream_open_failed", "Unable to open the audio input stream"),
+        STREAM_START_FAILED(3, "audio_start_stream_start_failed", "Unable to start the audio input stream"),
+        UNKNOWN(-1, "audio_start_unknown", "Audio engine failed to start");
+
+        companion object {
+            fun fromNative(code: Int): EngineStartStatus {
+                return entries.firstOrNull { it.nativeCode == code } ?: UNKNOWN
+            }
+        }
+    }
     private external fun nativeStop()
     private external fun nativeDestroy()
     private external fun nativeEnsureEngine()

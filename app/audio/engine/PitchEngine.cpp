@@ -56,20 +56,49 @@ void PitchEngine::updateDetectors() {
 }
 
 void PitchEngine::reset() {
-  std::scoped_lock lock(mutex_);
   ringBuffer_.clear();
-  accumulated_ = 0;
-  std::fill(accumulationBuffer_.begin(), accumulationBuffer_.end(), 0.0f);
+  resetRequested_.store(true, std::memory_order_release);
+}
+
+PitchEngine::Configuration PitchEngine::configuration() const {
+  std::scoped_lock lock(configurationMutex_);
+  if (pendingConfiguration_.has_value()) {
+    return pendingConfiguration_.value();
+  }
+  return configuration_;
 }
 
 void PitchEngine::applyConfiguration(const Configuration& configuration) {
-  std::scoped_lock lock(mutex_);
-  configuration_ = configuration;
-  updateDetectors();
+  {
+    std::scoped_lock lock(configurationMutex_);
+    pendingConfiguration_ = configuration;
+  }
+  configurationDirty_.store(true, std::memory_order_release);
 }
 
 void PitchEngine::process(const float* data, std::size_t frameCount, double timestampSeconds) {
-  std::scoped_lock lock(mutex_);
+  if (configurationDirty_.load(std::memory_order_acquire)) {
+    std::optional<Configuration> pending;
+    {
+      std::scoped_lock lock(configurationMutex_);
+      if (pendingConfiguration_.has_value()) {
+        configuration_ = pendingConfiguration_.value();
+        pending = pendingConfiguration_;
+        pendingConfiguration_.reset();
+      }
+      configurationDirty_.store(false, std::memory_order_release);
+    }
+
+    if (pending.has_value()) {
+      updateDetectors();
+    }
+  }
+
+  if (resetRequested_.exchange(false, std::memory_order_acq_rel)) {
+    accumulated_ = 0;
+    std::fill(accumulationBuffer_.begin(), accumulationBuffer_.end(), 0.0f);
+  }
+
   if (accumulated_ + frameCount > accumulationBuffer_.size()) {
     accumulationBuffer_.resize(accumulated_ + frameCount);
   }
@@ -110,7 +139,6 @@ void PitchEngine::process(const float* data, std::size_t frameCount, double time
 }
 
 bool PitchEngine::popFrame(dsp::PitchFrame& frame) {
-  std::scoped_lock lock(mutex_);
   auto value = ringBuffer_.pop();
   if (!value.has_value()) {
     return false;

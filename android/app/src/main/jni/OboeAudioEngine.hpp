@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 
@@ -17,11 +18,24 @@ namespace tuneplay::audio::android {
  */
 class OboeAudioEngine : public oboe::AudioStreamCallback {
  public:
+  enum class StartStatus : std::int32_t {
+    Success = 0,
+    PitchEngineUnavailable = 1,
+    StreamOpenFailed = 2,
+    StreamStartFailed = 3,
+  };
+
+  struct StartResult {
+    StartStatus status{StartStatus::Success};
+
+    [[nodiscard]] bool ok() const { return status == StartStatus::Success; }
+  };
+
   explicit OboeAudioEngine(std::shared_ptr<tuneplay::audio::engine::PitchEngine> pitchEngine);
   ~OboeAudioEngine() override;
 
   /** Starts or restarts the input stream with the current PitchEngine configuration. */
-  bool start();
+  StartResult start();
 
   /** Stops the active input stream and releases resources. */
   void stop();
