@@ -71,6 +71,27 @@ npm run format -- --check
 
 If you maintain device or simulator tests, execute them here as well.
 
+### Verify Scene Delegate adoption (iOS 13+)
+
+iOS 18.4 introduces warnings—and future releases will enforce failures—when apps
+that link against UIKit do not participate in the scene lifecycle. The TunePlay
+workspace ships with a `SceneDelegate` implementation at
+`ios/TunePlayZeroTouch/SceneDelegate.swift` and an explicit scene configuration
+in `AppDelegate.application(_:configurationForConnecting:options:)`. Before
+submitting an archive:
+
+- Confirm that `UISceneDelegateClassName` is present in
+  `ios/TunePlayZeroTouch/Info.plist` under the `UIApplicationSceneManifest`
+  entry.
+- Ensure that custom edits to `AppDelegate.swift` continue returning a
+  `UISceneConfiguration` whose `delegateClass` is `SceneDelegate.self`.
+- When merging upstream Expo or React Native upgrades, re-run the project and
+  verify the scene lifecycle by backgrounding/foregrounding on a physical
+  device.
+
+These checks prevent App Store Connect uploads from being blocked by missing
+scene metadata once Apple flips the warning into an error.
+
 ## 8. Build with EAS
 
 ```bash
