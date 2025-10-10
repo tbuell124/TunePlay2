@@ -4,7 +4,7 @@ import {BannerAd, BannerAdSize} from 'react-native-google-mobile-ads';
 import {AdMobTestIds} from '../../services/ads';
 import {palette, negativeColor} from '../../theme';
 
-type BannerPlacement = 'loading' | 'settings';
+type BannerPlacement = 'loading' | 'settings' | 'minimal';
 
 type BannerPanelProps = {
   placement: BannerPlacement;
@@ -20,7 +20,7 @@ const unitId = Platform.select({
   default: AdMobTestIds.android.banner
 });
 
-const captions: Record<BannerPlacement, string> = {
+const captions: Partial<Record<BannerPlacement, string>> = {
   loading: 'Thanks for supporting the zero-touch tuner while it warms up.',
   settings: 'Ads help keep TunePlay free while remaining privacy first.'
 };
@@ -34,6 +34,18 @@ const BannerPanelComponent: React.FC<BannerPanelProps> = ({
 }) => {
   if (!visible || !adsEnabled || !unitId) {
     return null;
+  }
+
+  if (placement === 'minimal') {
+    return (
+      <View style={styles.minimalContainer}>
+        <BannerAd
+          unitId={unitId}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          requestOptions={{requestNonPersonalizedAdsOnly}}
+        />
+      </View>
+    );
   }
 
   const dismissible = placement === 'loading' && typeof onDismiss === 'function';
@@ -52,7 +64,7 @@ const BannerPanelComponent: React.FC<BannerPanelProps> = ({
           </Pressable>
         ) : null}
       </View>
-      <Text style={styles.caption}>{captions[placement]}</Text>
+      {placement in captions ? <Text style={styles.caption}>{captions[placement]}</Text> : null}
     </View>
   );
 };
@@ -97,6 +109,10 @@ const styles = StyleSheet.create({
     color: '#B8C0D6',
     fontSize: 12,
     textAlign: 'center'
+  },
+  minimalContainer: {
+    width: '100%',
+    alignItems: 'center'
   }
 });
 
