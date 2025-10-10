@@ -138,7 +138,7 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
 
     if let explicitURL = environment["METRO_URL"],
        let location = metroLocation(from: explicitURL, portOverride: environment["METRO_PORT"]) {
-      provider.setJsLocation(location)
+      provider.jsLocation = location
       NSLog("[TunePlay] Overriding Metro URL with \(location)")
       return
     }
@@ -151,7 +151,7 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
       return
     }
 
-    provider.setJsLocation(location)
+    provider.jsLocation = location
     NSLog("[TunePlay] Overriding Metro host with \(location)")
   }
 
