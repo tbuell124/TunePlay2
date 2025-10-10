@@ -75,6 +75,27 @@ Both commands rely on Expo Run to generate native projects on the fly. If you pl
 Xcode or Android Studio, open the generated `ios/` or `android/` folders after running the platform
 commands at least once.
 
+### Debugging on physical iOS devices
+
+When running from Xcode on device, Metro must be reachable on your development machine's LAN IP.
+Set the following environment variables on the *Run → Arguments → Environment Variables* screen in
+Xcode when launching the **TunePlayZeroTouch** scheme:
+
+| Variable | Value | Purpose |
+| --- | --- | --- |
+| `TUNEPLAY_USE_METRO` | `1` | Forces the native host to prefer Metro over the packaged bundle. |
+| `METRO_HOST` | e.g. `192.168.1.224` | LAN IP of the Mac running Metro. |
+| `METRO_PORT` *(optional)* | e.g. `8081` | Override if Metro runs on a non-default port. |
+| `METRO_URL` *(optional)* | e.g. `http://192.168.1.224:8081` | Full URL if you need to provide a custom scheme/port in one value. |
+
+`METRO_URL` takes precedence when supplied; otherwise `METRO_HOST` and the optional `METRO_PORT`
+are combined. IPv6 literals are supported using the `[::1]` syntax. Ensure Metro is started with a
+host binding accessible to your device, for example:
+
+```bash
+npx react-native start --host 0.0.0.0 --reset-cache
+```
+
 ## Quality gates
 
 Before cutting a release, ensure the static checks pass:

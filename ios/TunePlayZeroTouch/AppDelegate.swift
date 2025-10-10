@@ -89,9 +89,12 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
     // without depending on Expo's transient virtual entry file. This keeps the
     // development client working even after adding native assets like images
     // or plist resources.
+    let environment = ProcessInfo.processInfo.environment
+    configureMetroHostIfNeeded(environment: environment)
+
     let metroURL = RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
     let packagedURL = packagedJavaScriptURL()
-    let preferMetro = ProcessInfo.processInfo.environment["TUNEPLAY_USE_METRO"] == "1"
+    let preferMetro = environment["TUNEPLAY_USE_METRO"] == "1"
 
     if preferMetro, let metroURL, isMetroReachable(metroURL) {
       return metroURL
@@ -125,6 +128,66 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
   /// code and images" build phase.
   private func packagedJavaScriptURL() -> URL? {
     Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+  }
+
+  /// Applies Metro host overrides provided through environment variables so
+  /// physical devices can connect to a development server that is not running
+  /// on `localhost`.
+  private func configureMetroHostIfNeeded(environment: [String: String]) {
+    let provider = RCTBundleURLProvider.sharedSettings()
+
+    if let explicitURL = environment["METRO_URL"],
+       let location = metroLocation(from: explicitURL, portOverride: environment["METRO_PORT"]) {
+      provider.setJsLocation(location)
+      NSLog("[TunePlay] Overriding Metro URL with \(location)")
+      return
+    }
+
+    guard let host = environment["METRO_HOST"], !host.isEmpty else {
+      return
+    }
+
+    guard let location = metroLocation(from: host, portOverride: environment["METRO_PORT"]) else {
+      return
+    }
+
+    provider.setJsLocation(location)
+    NSLog("[TunePlay] Overriding Metro host with \(location)")
+  }
+
+  /// Normalises various host formats (bare host, host:port, IPv6, or full URL)
+  /// into the `host:port` string expected by `RCTBundleURLProvider`.
+  private func metroLocation(from rawHost: String, portOverride: String?) -> String? {
+    var trimmed = rawHost.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else {
+      return nil
+    }
+
+    var components: URLComponents?
+    if trimmed.contains("://") {
+      components = URLComponents(string: trimmed)
+    } else if trimmed.contains("/") {
+      components = URLComponents(string: "http://\(trimmed)")
+    } else if trimmed.contains(":") {
+      components = URLComponents(string: "http://\(trimmed)")
+    }
+
+    var host = components?.host ?? trimmed
+
+    var resolvedPort = components?.port
+    if let override = portOverride, let port = Int(override) {
+      resolvedPort = port
+    }
+
+    let port = resolvedPort ?? 8081
+
+    if host.hasPrefix("[") && host.hasSuffix("]") {
+      // Host already formatted for IPv6 URLs.
+    } else if host.contains(":") {
+      host = "[\(host)]"
+    }
+
+    return "\(host):\(port)"
   }
 
   /// Performs a quick reachability probe against the Metro status endpoint to
