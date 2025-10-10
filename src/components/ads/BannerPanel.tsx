@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {memo} from 'react';
 import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import {BannerAd, BannerAdSize} from 'react-native-google-mobile-ads';
 import {AdMobTestIds} from '../../services/ads';
@@ -25,7 +25,7 @@ const captions: Record<BannerPlacement, string> = {
   settings: 'Ads help keep TunePlay free while remaining privacy first.'
 };
 
-const BannerPanel: React.FC<BannerPanelProps> = ({
+const BannerPanelComponent: React.FC<BannerPanelProps> = ({
   placement,
   visible,
   adsEnabled,
@@ -56,6 +56,18 @@ const BannerPanel: React.FC<BannerPanelProps> = ({
     </View>
   );
 };
+
+const BannerPanel = memo(
+  BannerPanelComponent,
+  (prev, next) =>
+    prev.placement === next.placement &&
+    prev.visible === next.visible &&
+    prev.adsEnabled === next.adsEnabled &&
+    prev.requestNonPersonalizedAdsOnly === next.requestNonPersonalizedAdsOnly &&
+    prev.onDismiss === next.onDismiss
+);
+
+BannerPanel.displayName = 'BannerPanel';
 
 const styles = StyleSheet.create({
   container: {

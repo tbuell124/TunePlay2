@@ -1,5 +1,5 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Linking, Platform} from 'react-native';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {AppState, Linking, Platform} from 'react-native';
 import {
   PERMISSIONS,
   RESULTS,
@@ -36,40 +36,74 @@ const resolvePermission = (): Permission =>
 export function useMicrophonePermission() {
   const [status, setStatus] = useState<PermissionStatus>('checking');
   const [requesting, setRequesting] = useState(false);
+  const isMountedRef = useRef(true);
 
   const permission = useMemo(resolvePermission, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const setStatusIfMounted = useCallback((next: PermissionStatus) => {
+    if (!isMountedRef.current) {
+      return;
+    }
+    setStatus(prev => (prev === next ? prev : next));
+  }, []);
+
+  const setRequestingIfMounted = useCallback((value: boolean) => {
+    if (!isMountedRef.current) {
+      return;
+    }
+    setRequesting(prev => (prev === value ? prev : value));
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
       const result = await check(permission);
-      setStatus(mapStatus(result));
+      setStatusIfMounted(mapStatus(result));
     } catch (error) {
       console.warn('[permissions] Unable to determine microphone permission', error);
-      setStatus('denied');
+      setStatusIfMounted('denied');
     }
-  }, [permission]);
+  }, [permission, setStatusIfMounted]);
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', appState => {
+      if (appState === 'active') {
+        refresh();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
   }, [refresh]);
 
   const requestPermission = useCallback(async () => {
     if (requesting) {
       return status === 'granted';
     }
-    setRequesting(true);
+    setRequestingIfMounted(true);
     try {
       const result = await request(permission);
       const mapped = mapStatus(result);
-      setStatus(mapped);
+      setStatusIfMounted(mapped);
       return mapped === 'granted';
     } catch (error) {
       console.warn('[permissions] Unable to request microphone permission', error);
       return false;
     } finally {
-      setRequesting(false);
+      setRequestingIfMounted(false);
     }
-  }, [permission, requesting, status]);
+  }, [permission, requesting, setRequestingIfMounted, setStatusIfMounted, status]);
 
   const goToSettings = useCallback(async () => {
     try {
@@ -77,8 +111,10 @@ export function useMicrophonePermission() {
     } catch (error) {
       console.warn('[permissions] Unable to open system settings, falling back to Linking', error);
       await Linking.openSettings();
+    } finally {
+      await refresh();
     }
-  }, []);
+  }, [refresh]);
 
   return {
     status,
