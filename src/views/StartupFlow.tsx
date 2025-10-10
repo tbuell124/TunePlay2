@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, Pressable, StyleSheet, Text, View, Platform} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import {AdEventType, InterstitialAd} from 'react-native-google-mobile-ads';
+import {AdEventType, ConsentStatus, InterstitialAd} from 'react-native-google-mobile-ads';
 import {usePrivacy} from '../hooks/usePrivacy';
 import {useMicrophonePermission} from '../hooks/useMicrophonePermission';
 import {palette} from '../theme';
@@ -27,7 +27,10 @@ const StartupFlow: React.FC = () => {
       return false;
     }
     const status = privacyState.preferences.lastConsentStatus;
-    return !(status === 'OBTAINED' || status === 'NOT_REQUIRED');
+    if (status === 'UNKNOWN') {
+      return true;
+    }
+    return status !== ConsentStatus.OBTAINED && status !== ConsentStatus.NOT_REQUIRED;
   }, [privacyReady, privacyState.preferences.lastConsentStatus]);
 
   const {state: hapticsState, setEnabled: setHapticsEnabled} = useHapticsPreference();
@@ -47,7 +50,7 @@ const StartupFlow: React.FC = () => {
   const [canDismissAd, setCanDismissAd] = useState(false);
   const [dismissCountdown, setDismissCountdown] = useState(Math.ceil(AD_CLOSE_DELAY_MS / 1000));
 
-  const countdownTimer = useRef<NodeJS.Timeout | null>(null);
+  const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const interstitialRef = useRef<InterstitialAd | null>(null);
 
   const interstitialUnitId = useMemo(

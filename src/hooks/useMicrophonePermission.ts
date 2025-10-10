@@ -31,7 +31,7 @@ const mapStatus = (status: NativePermissionStatus): PermissionStatus => {
 };
 
 const resolvePermission = (): Permission =>
-  Platform.select({ios: IOS_PERMISSION, android: ANDROID_PERMISSION, default: ANDROID_PERMISSION});
+  Platform.select({ios: IOS_PERMISSION, android: ANDROID_PERMISSION, default: ANDROID_PERMISSION}) ?? ANDROID_PERMISSION;
 
 export function useMicrophonePermission() {
   const [status, setStatus] = useState<PermissionStatus>('checking');

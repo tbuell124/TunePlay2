@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["react", "react-native", "react-native-reanimated"],
+    "types": ["react-native", "react-native-reanimated"],
     "typeRoots": ["./node_modules/@types", "./src/types"],
     "baseUrl": "./src",
     "strict": true,
