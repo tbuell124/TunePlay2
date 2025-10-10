@@ -158,12 +158,6 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
           >
             <Text style={styles.linkButtonText}>{t('tuner.privacy')}</Text>
           </Pressable>
-          <BannerPanel
-            placement="settings"
-            visible={adsEnabled}
-            adsEnabled={adsEnabled}
-            requestNonPersonalizedAdsOnly={requestNonPersonalizedAdsOnly}
-          />
         </View>
       </View>
       <View style={styles.overlay} pointerEvents="none">
@@ -193,6 +187,17 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
           />
         </View>
       </View>
+      {adsEnabled ? (
+        <View style={styles.bottomBanner} pointerEvents="box-none">
+          {/* Minimalist ad placement that stays out of the core tuning canvas. */}
+          <BannerPanel
+            placement="minimal"
+            visible={adsEnabled}
+            adsEnabled={adsEnabled}
+            requestNonPersonalizedAdsOnly={requestNonPersonalizedAdsOnly}
+          />
+        </View>
+      ) : null}
       <PrivacyScreen visible={privacyVisible} onClose={() => setPrivacyVisible(false)} />
     </View>
   );
@@ -320,6 +325,15 @@ const styles = StyleSheet.create({
   },
   refreshButtonMuted: {
     borderColor: '#FF453A60'
+  },
+  bottomBanner: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    alignItems: 'center'
   }
 });
 

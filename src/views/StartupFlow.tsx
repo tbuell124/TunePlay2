@@ -1,21 +1,17 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, Pressable, StyleSheet, Text, View, Platform} from 'react-native';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {ActivityIndicator, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import {AdEventType, ConsentStatus, InterstitialAd} from 'react-native-google-mobile-ads';
+import {ConsentStatus} from 'react-native-google-mobile-ads';
 import {usePrivacy} from '../hooks/usePrivacy';
 import {useMicrophonePermission} from '../hooks/useMicrophonePermission';
 import {palette} from '../theme';
 import TunePlayMark from '../components/TunePlayMark';
-import BannerPanel from '../components/ads/BannerPanel';
 import TunerScreen from './TunerScreen';
 import {useHapticsPreference} from '../hooks/useHapticsPreference';
-import {AdMobTestIds} from '../services/ads';
 
 const SPLASH_MIN_DURATION_MS = 700;
-const AD_CLOSE_DELAY_MS = 2000;
 
-type Phase = 'splash' | 'permission' | 'ad' | 'ready';
-type InterstitialState = 'idle' | 'loading' | 'loaded' | 'showing' | 'closed' | 'error';
+type Phase = 'splash' | 'permission' | 'ready';
 
 const StartupFlow: React.FC = () => {
   const {t} = useTranslation();
@@ -44,24 +40,6 @@ const StartupFlow: React.FC = () => {
 
   const [phase, setPhase] = useState<Phase>('splash');
   const [splashComplete, setSplashComplete] = useState(false);
-  const [interstitialConsumed, setInterstitialConsumed] = useState(false);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [interstitialState, setInterstitialState] = useState<InterstitialState>('idle');
-  const [canDismissAd, setCanDismissAd] = useState(false);
-  const [dismissCountdown, setDismissCountdown] = useState(Math.ceil(AD_CLOSE_DELAY_MS / 1000));
-
-  const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const interstitialRef = useRef<InterstitialAd | null>(null);
-
-  const interstitialUnitId = useMemo(
-    () =>
-      Platform.select({
-        ios: AdMobTestIds.ios.interstitial,
-        android: AdMobTestIds.android.interstitial,
-        default: AdMobTestIds.android.interstitial
-      }) ?? AdMobTestIds.android.interstitial,
-    []
-  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -69,84 +47,6 @@ const StartupFlow: React.FC = () => {
     }, SPLASH_MIN_DURATION_MS);
     return () => clearTimeout(timer);
   }, []);
-
-  useEffect(() => {
-    if (!adsEnabled) {
-      interstitialRef.current = null;
-      setInterstitialState('idle');
-      return;
-    }
-
-    const ad = InterstitialAd.createForAdRequest(interstitialUnitId, {
-      requestNonPersonalizedAdsOnly
-    });
-    if (typeof ad.setImmersiveMode === 'function') {
-      ad.setImmersiveMode(false);
-    }
-    interstitialRef.current = ad;
-    setInterstitialState('loading');
-
-    const subscriptions = [
-      ad.addAdEventListener(AdEventType.LOADED, () => {
-        setInterstitialState('loaded');
-      }),
-      ad.addAdEventListener(AdEventType.CLOSED, () => {
-        setInterstitialState('closed');
-      }),
-      ad.addAdEventListener(AdEventType.ERROR, () => {
-        setInterstitialState('error');
-      })
-    ];
-
-    ad.load();
-
-    return () => {
-      subscriptions.forEach(unsubscribe => unsubscribe());
-      interstitialRef.current = null;
-    };
-  }, [adsEnabled, interstitialUnitId, requestNonPersonalizedAdsOnly]);
-
-  useEffect(() => {
-    if (phase !== 'ad') {
-      if (countdownTimer.current) {
-        clearInterval(countdownTimer.current);
-        countdownTimer.current = null;
-      }
-      setCanDismissAd(false);
-      return;
-    }
-
-    setCanDismissAd(false);
-    setDismissCountdown(Math.ceil(AD_CLOSE_DELAY_MS / 1000));
-    const startedAt = Date.now();
-
-    countdownTimer.current = setInterval(() => {
-      const elapsed = Date.now() - startedAt;
-      const remaining = Math.max(AD_CLOSE_DELAY_MS - elapsed, 0);
-      setDismissCountdown(Math.max(1, Math.ceil(remaining / 1000)));
-      if (remaining <= 0) {
-        setCanDismissAd(true);
-        if (countdownTimer.current) {
-          clearInterval(countdownTimer.current);
-          countdownTimer.current = null;
-        }
-      }
-    }, 120);
-
-    return () => {
-      if (countdownTimer.current) {
-        clearInterval(countdownTimer.current);
-        countdownTimer.current = null;
-      }
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === 'ad' && interstitialState === 'loaded') {
-      interstitialRef.current?.show();
-      setInterstitialState('showing');
-    }
-  }, [interstitialState, phase]);
 
   const advanceFlow = useCallback(
     (currentPhase: Phase) => {
@@ -160,15 +60,11 @@ const StartupFlow: React.FC = () => {
         setPhase('permission');
         return;
       }
-      if (adsEnabled && !interstitialConsumed) {
-        setPhase('ad');
-        return;
-      }
       if (currentPhase !== 'ready') {
         setPhase('ready');
       }
     },
-    [adsEnabled, interstitialConsumed, micStatus, privacyReady, splashComplete]
+    [micStatus, privacyReady, splashComplete]
   );
 
   useEffect(() => {
@@ -189,34 +85,12 @@ const StartupFlow: React.FC = () => {
     }
   }, [advanceFlow, micStatus, phase]);
 
-  useEffect(() => {
-    if (!adsEnabled) {
-      return;
-    }
-    if (interstitialState === 'closed' || interstitialState === 'error') {
-      setInterstitialConsumed(true);
-      setPhase('ready');
-    }
-  }, [adsEnabled, interstitialState]);
-
   const handleRequestPermission = useCallback(async () => {
     const granted = await requestPermission();
     if (granted) {
       advanceFlow('permission');
     }
   }, [advanceFlow, requestPermission]);
-
-  const handleDismissAd = useCallback(() => {
-    if (!canDismissAd) {
-      return;
-    }
-    setInterstitialConsumed(true);
-    setPhase('ready');
-  }, [canDismissAd]);
-
-  const handleBannerDismiss = useCallback(() => {
-    setBannerDismissed(true);
-  }, [setBannerDismissed]);
 
   const renderSplash = () => (
     <View style={styles.center} testID="startup-splash">
@@ -258,35 +132,12 @@ const StartupFlow: React.FC = () => {
     </View>
   );
 
-  const renderAdGate = () => (
-    <View style={styles.center} testID="startup-ad-gate">
-      <ActivityIndicator color={palette.locked} style={styles.spinner} />
-      <Text style={styles.subtitle}>{t('startup.loadingAd')}</Text>
-      {!canDismissAd ? (
-        <Text style={styles.countdown}>{t('startup.adCountdown', {seconds: dismissCountdown})}</Text>
-      ) : (
-        <Pressable
-          onPress={handleDismissAd}
-          style={styles.secondaryButton}
-          accessibilityRole="button"
-          testID="startup-ad-close"
-        >
-          <Text style={styles.secondaryButtonText}>{t('startup.closeAd')}</Text>
-        </Pressable>
-      )}
-    </View>
-  );
-
   let content: React.ReactNode = null;
   if (!privacyReady || phase === 'splash') {
     content = renderSplash();
   } else if (phase === 'permission') {
     content = renderPermission();
-  } else if (phase === 'ad') {
-    content = renderAdGate();
   }
-
-  const showLoadingBanner = !bannerDismissed && phase !== 'ready' && adsEnabled;
 
   if (phase === 'ready' && privacyReady) {
     return (
@@ -307,13 +158,6 @@ const StartupFlow: React.FC = () => {
   return (
     <View style={styles.container} testID="startup-container">
       {content}
-      <BannerPanel
-        placement="loading"
-        visible={showLoadingBanner}
-        adsEnabled={adsEnabled}
-        onDismiss={handleBannerDismiss}
-        requestNonPersonalizedAdsOnly={!!requestNonPersonalizedAdsOnly}
-      />
     </View>
   );
 };
@@ -342,10 +186,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 16,
     lineHeight: 22
-  },
-  countdown: {
-    color: '#8FA4C9',
-    fontSize: 14
   },
   title: {
     fontSize: 24,
