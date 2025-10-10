@@ -39,11 +39,7 @@ public class AppDelegate: ExpoAppDelegate {
       name: "Default Configuration",
       sessionRole: connectingSceneSession.role
     )
-    if let sceneDelegateClass = NSClassFromString("TunePlayZeroTouch.SceneDelegate") ??
-      NSClassFromString("SceneDelegate")
-    {
-      configuration.delegateClass = sceneDelegateClass
-    }
+    configuration.delegateClass = SceneDelegate.self
     configuration.storyboard = nil
 
     return configuration
