@@ -5,7 +5,6 @@ import UIKit
 /// application window and bootstrap React Native here instead of in the
 /// application delegate.
 @available(iOS 13.0, *)
-@objc(SceneDelegate)
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
 
