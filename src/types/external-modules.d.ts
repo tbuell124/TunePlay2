@@ -27,12 +27,66 @@ declare module 'react-native-svg' {
   export default Svg;
 }
 
+declare module 'react-i18next' {
+  export type TFunction = (key: string, options?: Record<string, unknown>) => string;
+  export type UseTranslationResponse = {
+    t: TFunction;
+    i18n: {
+      changeLanguage: (lng: string) => Promise<void>;
+      language: string;
+    };
+  };
+  export function useTranslation(): UseTranslationResponse;
+  export const initReactI18next: unknown;
+  export const Trans: any;
+  export const I18nextProvider: any;
+}
+
 declare module '@react-native-async-storage/async-storage' {
   const AsyncStorage: {
     getItem(key: string): Promise<string | null>;
     setItem(key: string, value: string): Promise<void>;
   };
   export default AsyncStorage;
+}
+
+declare module 'react-native-haptic-feedback' {
+  const ReactNativeHapticFeedback: {
+    trigger: (type: string, options?: Record<string, unknown>) => void;
+  };
+  export default ReactNativeHapticFeedback;
+}
+
+declare module 'react-native-permissions' {
+  export type Permission = string;
+  export type PermissionStatus = 'unavailable' | 'denied' | 'blocked' | 'granted' | 'limited';
+  export const PERMISSIONS: {
+    IOS: Record<string, Permission>;
+    ANDROID: Record<string, Permission>;
+  };
+  export const RESULTS: {
+    UNAVAILABLE: PermissionStatus;
+    DENIED: PermissionStatus;
+    BLOCKED: PermissionStatus;
+    GRANTED: PermissionStatus;
+    LIMITED: PermissionStatus;
+  };
+  export function check(permission: Permission): Promise<PermissionStatus>;
+  export function request(permission: Permission): Promise<PermissionStatus>;
+  export function openSettings(): Promise<void>;
+}
+
+declare module 'i18next' {
+  export type InitOptions = Record<string, unknown> & {
+    resources?: Record<string, unknown>;
+  };
+  export interface I18n {
+    use(plugin: unknown): I18n;
+    init(options: InitOptions): Promise<I18n>;
+    t: (key: string, options?: Record<string, unknown>) => string;
+  }
+  const i18n: I18n;
+  export default i18n;
 }
 
 declare module '@react-native-firebase/analytics' {
@@ -53,12 +107,10 @@ declare module '@react-native-firebase/crashlytics' {
   export default crashlytics;
 }
 
-declare module 'react-native-google-mobile-ads' {
-  export const MobileAds: {initialize: () => Promise<void>};
-  export const AdsConsent: any;
-  export const BannerAd: any;
-  export const TestIds: Record<string, string>;
-  export type MaxAdContentRating = string;
+declare module 'react-native-markdown-display' {
+  import * as React from 'react';
+  const Markdown: React.ComponentType<any>;
+  export default Markdown;
 }
 
 declare const __DEV__: boolean;

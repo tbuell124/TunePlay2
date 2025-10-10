@@ -9,15 +9,24 @@ export function usePerformanceTelemetry(enabled: boolean) {
       return;
     }
 
-    if (typeof global.performance === 'undefined' || typeof global.performance.now !== 'function') {
+    const performanceApi = globalThis?.performance;
+    const requestFrame = globalThis.requestAnimationFrame;
+    const cancelFrame = globalThis.cancelAnimationFrame;
+
+    if (!performanceApi || typeof performanceApi.now !== 'function') {
       console.warn('[perf] Performance API unavailable, skipping frame telemetry');
+      return;
+    }
+
+    if (typeof requestFrame !== 'function' || typeof cancelFrame !== 'function') {
+      console.warn('[perf] Animation frame API unavailable, skipping frame telemetry');
       return;
     }
 
     let running = true;
     let frameCount = 0;
     let dropped = 0;
-    let lastTimestamp = global.performance.now();
+    let lastTimestamp = performanceApi.now();
     let windowStart = lastTimestamp;
 
     const step = (timestamp: number) => {
@@ -44,13 +53,13 @@ export function usePerformanceTelemetry(enabled: boolean) {
         windowStart = timestamp;
       }
 
-      requestAnimationFrame(step);
+      requestFrame(step);
     };
 
-    const handle = requestAnimationFrame(step);
+    const handle = requestFrame(step);
     return () => {
       running = false;
-      cancelAnimationFrame(handle);
+      cancelFrame(handle);
     };
   }, [enabled]);
 }
