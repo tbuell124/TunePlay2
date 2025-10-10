@@ -28,22 +28,28 @@ const applyPreferencePatch = (
   patch: Partial<PrivacyPreferences>
 ): PreferenceReducerResult => {
   let changed = false;
-  let working: PrivacyPreferences | null = null;
+  let working: PrivacyPreferences | undefined;
 
-  (Object.keys(patch) as (keyof PrivacyPreferences)[]).forEach((key) => {
-    const value = patch[key];
+  const apply = <K extends keyof PrivacyPreferences>(key: K, value: PrivacyPreferences[K] | undefined) => {
     if (value === undefined) {
       return;
     }
-    const source = (working ?? preferences)[key];
-    if (source !== value) {
-      if (!working) {
-        working = { ...preferences };
-      }
-      working[key] = value as PrivacyPreferences[typeof key];
-      changed = true;
+    const current = (working ?? preferences)[key];
+    if (current === value) {
+      return;
     }
-  });
+    if (!working) {
+      working = { ...preferences };
+    }
+    working[key] = value;
+    changed = true;
+  };
+
+  apply('analyticsOptIn', patch.analyticsOptIn);
+  apply('crashlyticsOptIn', patch.crashlyticsOptIn);
+  apply('adsPersonalizationOptIn', patch.adsPersonalizationOptIn);
+  apply('lastConsentStatus', patch.lastConsentStatus);
+  apply('lastConsentUpdate', patch.lastConsentUpdate);
 
   return {
     next: working ?? preferences,
