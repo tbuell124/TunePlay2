@@ -50,8 +50,8 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
 
     configureEngine({
       sampleRate: 48000,
-      windowSize: 1536,
-      hopSize: 96,
+      windowSize: 960,
+      hopSize: 48,
       confidenceThreshold: 0.6,
     });
 
