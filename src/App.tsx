@@ -2,7 +2,6 @@ import React from 'react';
 import {SafeAreaView, StatusBar, StyleSheet} from 'react-native';
 import './i18n';
 import PrivacyBootstrap from './components/PrivacyBootstrap';
-import PerformanceTelemetry from './components/PerformanceTelemetry';
 import {PrivacyProvider} from './providers/PrivacyProvider';
 import StartupFlow from './views/StartupFlow';
 import {palette} from './theme';
@@ -14,7 +13,6 @@ const App: React.FC = () => {
         <StatusBar barStyle="light-content" />
         <StartupFlow />
         <PrivacyBootstrap />
-        <PerformanceTelemetry />
       </SafeAreaView>
     </PrivacyProvider>
   );

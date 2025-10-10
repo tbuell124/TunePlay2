@@ -1,4 +1,4 @@
-import React, {memo} from 'react';
+import React from 'react';
 import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import {BannerAd, BannerAdSize} from 'react-native-google-mobile-ads';
 import {AdMobTestIds} from '../../services/ads';
@@ -57,18 +57,6 @@ const BannerPanelComponent: React.FC<BannerPanelProps> = ({
   );
 };
 
-const BannerPanel = memo(
-  BannerPanelComponent,
-  (prev, next) =>
-    prev.placement === next.placement &&
-    prev.visible === next.visible &&
-    prev.adsEnabled === next.adsEnabled &&
-    prev.requestNonPersonalizedAdsOnly === next.requestNonPersonalizedAdsOnly &&
-    prev.onDismiss === next.onDismiss
-);
-
-BannerPanel.displayName = 'BannerPanel';
-
 const styles = StyleSheet.create({
   container: {
     width: '100%',
@@ -112,4 +100,4 @@ const styles = StyleSheet.create({
   }
 });
 
-export default BannerPanel;
+export default BannerPanelComponent;
