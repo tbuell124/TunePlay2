@@ -1,125 +1,153 @@
 # TunePlay Zero Touch
 
-Minimal React Native 0.81.4 scaffold prepared for the zero-touch guitar tuner project. Milestone M0
-keeps only the essentials so that upcoming work can focus on the native audio engine and visual
-experience without legacy baggage. All artwork is rendered procedurally in code so the repository
-remains free from binary icon files.
+TunePlay Zero Touch is the React Native 0.81.4 workspace that powers the ultra-low latency,
+zero-touch tuner shipping to the Apple App Store and Google Play. The repository is tuned for
+reproducible Android and iOS deployments with Expo Run/EAS Build and excludes non-essential
+artwork so store collateral can be generated during release preparation.
 
-## Getting started
+## Prerequisites
 
-### Prerequisites
+### Common tooling
+- **Node.js 20.x** and **npm 10.x** (the project enforces these versions via the `engines` field).
+- **Git** for source control.
+- **Expo CLI / EAS CLI** (`npm install --global eas-cli`) for store builds and submissions.
+- **Firebase projects** for iOS and Android with Analytics and Crashlytics enabled. Production
+  config files are not committed; see [Firebase configuration](#firebase-configuration).
 
-- Node.js 20+
-- Yarn or npm
-- Xcode 16 with command-line tools (for iOS)
-- Android Studio Iguana and the latest SDK (for Android)
-- Firebase projects for iOS and Android with Analytics + Crashlytics enabled
-- Google AdMob account with production identifiers (replace the bundled test IDs before release)
-- Expo Application Services (EAS) account with an EAS token stored as `EAS_TOKEN` in repository secrets
+### macOS for iOS builds
+- macOS 13 Ventura or later.
+- Xcode 16.x with the command-line tools installed (`xcode-select --install`).
+- CocoaPods (install with `brew install cocoapods`).
+- A paid Apple Developer Program membership and access to App Store Connect.
 
-### Install dependencies
+### macOS or Windows for Android builds
+- Android Studio Iguana (2024.2) or newer with Android SDK Platform 34 and Build Tools 34.0.0.
+- Java Development Kit (JDK) 17. On macOS install via `brew install openjdk@17`; on Windows use
+  Temurin 17 from [Adoptium](https://adoptium.net/).
+- If you prefer Yarn, enable it through Corepack (`corepack enable && corepack prepare yarn@stable --activate`).
+
+## Initial setup
 
 ```bash
-npm install
+# Clone the repository
+git clone https://github.com/your-org/TunePlay2.git
+cd TunePlay2
+
+# Install JavaScript dependencies with the pinned lockfile
+npm ci
+
+# Generate the native iOS workspace and install pods (first-time macOS setup)
+npm run ios:bootstrap
 ```
 
-### Running locally
+`npm run ios:bootstrap` runs the React Native CLI with `--installPods`. Afterwards you can open
+`ios/TunePlayZeroTouch.xcworkspace` directly in Xcode when you need to archive locally.
+
+## Firebase configuration
+
+Firebase is required for analytics and crash reporting once the user opts in. Copy the provided
+examples and populate them with production values obtained from the Firebase console:
+
+```bash
+cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
+cp android/app/google-services.json.example android/app/google-services.json
+```
+
+Keep these files out of version control. The `.example` templates document the keys that must be
+supplied. Analytics and Crashlytics remain disabled until consent is granted in-app.
+
+## Running locally
 
 Start Metro in one terminal:
 
 ```bash
-yarn start
+npm run start
 ```
 
-Then build the desired platform in another terminal:
+In another terminal, launch the desired platform:
 
 ```bash
-yarn ios
-# or
-yarn android
+npm run ios      # requires macOS with Xcode
+npm run android  # requires Android Studio SDK components
 ```
 
-### Firebase configuration
+Both commands rely on Expo Run to generate native projects on the fly. If you plan to archive from
+Xcode or Android Studio, open the generated `ios/` or `android/` folders after running the platform
+commands at least once.
 
-1. Download the native Firebase config files and place them alongside the provided examples:
+## Quality gates
 
+Before cutting a release, ensure the static checks pass:
+
+```bash
+npm run typecheck
+npm run lint
+npm run format -- --check
+```
+
+Detox end-to-end tests are available for iOS simulators via `npm run build:e2e` and
+`npm run test:e2e` when a simulator is available.
+
+## Release builds with EAS
+
+EAS Build is the supported path for store-ready binaries.
+
+1. Authenticate:
    ```bash
-   cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
-   # paste the real values into GoogleService-Info.plist
-   cp android/app/google-services.json.example android/app/google-services.json
-   # paste the real values into google-services.json
+   eas login
+   eas whoami
    ```
+2. Ensure the `EAS_TOKEN` secret is configured in CI for automated builds.
+3. For Android store bundles:
+   ```bash
+   eas build --platform android --profile android
+   ```
+   - Configure signing either by supplying an existing keystore or letting Google Play App Signing
+     manage it. When managing keys yourself, back up the keystore and passwords securely.
+4. For iOS App Store archives:
+   ```bash
+   eas build --platform ios --profile ios
+   ```
+   - Populate `submit.ios.ascAppId` inside `eas.json` with your App Store Connect app identifier.
+   - Ensure your Apple credentials or App Store Connect API key are configured when prompted.
+5. Submit builds once they finish:
+   ```bash
+   eas submit --platform android --profile android
+   eas submit --platform ios --profile ios
+   ```
+   - Android submissions require a Play Console service-account JSON at the path specified in
+     `eas.json`.
 
-2. Run `npm run ios:bootstrap` once to have the React Native CLI scaffold the iOS workspace and install CocoaPods dependencies. Subsequent pod updates can be run manually from `ios/`.
+Track build progress at [https://expo.dev/accounts](https://expo.dev/accounts). Download the
+resulting `.aab` (Android) and `.ipa` (iOS) artifacts for manual upload if automatic submission is
+not configured.
 
-3. Launch the app. Analytics and Crashlytics remain disabled until the user opts in via the privacy controller; see `src/providers/PrivacyProvider.tsx`.
+## Manual archiving (fallback)
 
-### AdMob + User Messaging Platform (UMP)
+If you must build locally instead of using EAS:
 
-- Test AdMob IDs are pre-configured through `app.json` and `src/services/ads/ids.ts`. Replace them with production IDs before shipping.
-- UMP consent is requested during bootstrap via the `PrivacyBootstrap` component. Consent results are persisted locally so that the tuner respects user choices across launches.
+- **Android**: open the `android/` directory in Android Studio, select *Build → Generate Signed
+  Bundle / APK*, choose **Android App Bundle**, and provide your release keystore credentials. The
+  output lives at `android/app/build/outputs/bundle/release/`.
+- **iOS**: open `ios/TunePlayZeroTouch.xcworkspace` in Xcode, set the scheme to *Any iOS Device
+  (arm64)*, and archive via *Product → Archive*. Use the Organizer to upload the build to App Store
+  Connect.
 
-### Icon workflow
+## Store submission checklist
 
-- Vector sources for the app icon, adaptive icon foreground and favicon live in `assets/`.
-- Convert them to PNG assets that match Apple/Google requirements during release automation (EAS can ingest SVGs directly, while the native projects will require rasterized variants once generated).
+- Update app metadata using the templates in `docs/store-metadata/` and
+  `docs/store-listing-collateral.md`.
+- Verify privacy disclosures align with `docs/privacy-policy.md` and the runtime consent flow.
+- Capture fresh screenshots on current hardware before each submission.
+- Increment the version and build numbers in `app.json` (managed by Expo) prior to triggering
+  store builds.
+- Retain signing assets (keystores, certificates, provisioning profiles) in your secure secrets
+  repository.
 
-### Continuous integration with EAS
+## Additional references
 
-- `eas.json` defines store and internal build profiles for both iOS and Android.
-- GitHub Actions workflows trigger EAS builds on pushes to `main` or `work`, and on every pull request.
-- Supply an `EAS_TOKEN` secret to authenticate the CI runners.
-
-### TypeScript and linting
-
-```bash
-yarn typecheck
-yarn lint
-```
-
-### Formatting
-
-```bash
-yarn format
-```
-
-### Runtime permissions & haptics
-
-- Microphone access is requested at launch using `react-native-permissions`. Ensure the native
-  projects declare `NSMicrophoneUsageDescription` (iOS) and `RECORD_AUDIO` with the low-latency audio
-  performance attributes (Android) before building store binaries.
-- Tactile guidance is delivered via `react-native-haptic-feedback`. No manual native configuration is
-  required beyond running `pod install` once the iOS project is generated.
-
-## Repo conventions
-
-- Do not add binary image assets (PNG, JPG, etc.). Create vector artwork directly in code using
-  libraries such as `react-native-svg` instead.
-- Keep commits focused on a single milestone slice where possible.
-- Document any platform setup changes in this README so the baseline stays reproducible.
-- Keep Firebase service files (`google-services.json` and `GoogleService-Info.plist`) out of version control. Use the provided `.example` templates.
-
-## Native audio engine (M1)
-
-- `app/audio/dsp/pitch_yin.cpp` and `app/audio/dsp/pitch_mpm.cpp` implement the YIN algorithm with an
-  MPM fallback written in modern C++. Both share a lock-free ring buffer (`app/audio/engine/RingBuffer.hpp`)
-  that streams `PitchFrame` payloads toward the React Native runtime.
-- `app/audio/engine/PitchEngine.*` orchestrates Hann-windowed analysis, RMS gating, adaptive detector
-  selection and MIDI/cents translation before publishing frames into the ring buffer.
-- `ios/TunePlayAudio/AudioEngine.mm` configures `AVAudioSession` for ultra-low latency, installs a tap on
-  the microphone input and forwards float buffers directly into the DSP pipeline without intermediate
-  allocations.
-- `ios/TunePlayAudio/TunePlayAudioModule.mm` exposes the JSI host object. A blocking `install` method
-  injects `global.__tunePlayAudio` so the JavaScript layer can `start`, `stop`, `configure` and `poll`
-  frames at ~120 Hz.
-- `src/services/audio/native/TunePlayAudio.ts` wraps the host object, while
-  `src/hooks/useNativeAudioEngine.ts` keeps the engine in sync with the app lifecycle and streams frames
-  toward future UI consumers.
-- `app/tests/pitch_engine_test.cpp` feeds noisy sine waves spanning E2–E4 and asserts the RMS cents error
-  stays below 2 cents, providing a deterministic harness for CI and local validation.
-
-## Next steps
-
-- Extend the DSP harness to Android/Oboe once the native project is generated.
-- Implement the pitch-detection smoothing heuristics exposed in the JS hook (macro/micro slider feeds).
-- Design the dual-slider tuner UI and supporting particle system visuals.
+- `docs/Android Deployment Readme.md` – detailed Play Store deployment guide.
+- `docs/iOS Deployment Readme.md` – detailed App Store deployment guide.
+- `docs/troubleshooting/no-script-url.md` – fix for missing bundle errors when archiving iOS.
+- `docs/release-notes/README.md` – workflow for generating release notes consumed by automation.
+- `docs/privacy-policy.md` – canonical privacy statement linked from both stores.

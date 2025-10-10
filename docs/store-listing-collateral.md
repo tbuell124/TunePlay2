@@ -1,6 +1,7 @@
 # Store Listing Collateral
 
-Comprehensive App Store and Google Play assets required for TunePlay releases.
+Reference checklist for the marketing assets and metadata required during each release cycle. Keep
+this document in sync with App Store Connect and Google Play Console submissions.
 
 ## Metadata
 
@@ -8,40 +9,41 @@ Comprehensive App Store and Google Play assets required for TunePlay releases.
 | --- | --- | --- |
 | App Name | TunePlay: Zero Touch Guitar Tuner | TunePlay: Zero Touch Guitar Tuner |
 | Subtitle / Short Description | Ultra-low latency tuning with particle-perfect feedback. | Instantly lock into pitch with adaptive smoothing. |
-| Description | Stored in `docs/store-metadata/app-store-description.md`. | Stored in `docs/store-metadata/play-store-description.md`. |
+| Description | Maintain in `docs/store-metadata/app-store-description.md`. | Maintain in `docs/store-metadata/play-store-description.md`. |
 | Keywords | guitar tuner, pitch detection, audio, musician tools | guitar tuner, pitch detection, musician tools |
 | Promotional Text | Auto-start tuner engineered for pros. | Auto-start tuner engineered for pros. |
-| Privacy URL | https://tuneplay.app/privacy (see `docs/privacy-policy.md`). | https://tuneplay.app/privacy |
+| Privacy URL | https://tuneplay.app/privacy (mirrors `docs/privacy-policy.md`). | https://tuneplay.app/privacy |
 | Support URL | https://tuneplay.app/support | https://tuneplay.app/support |
 
-## Creative Assets
+## Creative assets
 
 | Asset | Specs | Source |
 | --- | --- | --- |
-| App Icon | 1024×1024 PNG (exported from `assets/icon/app-icon.svg`). | Export pipeline documented in `docs/artwork/icon-export.md`. |
-| Feature Graphic (Play) | 1024×500 PNG with gradient background and waveform overlay. | Design source tracked in Figma project `TunePlay Marketing/Play Feature Graphic`. |
-| App Store Screenshots | 6 × 1290×2796 PNG (iPhone 6.7"). | Generated via Detox script `e2e/capture-screenshots.ts`. |
-| Promo Video | 30s 4K 16:9 walkthrough. | Storyboard at `docs/artwork/promo-video-storyboard.md`. |
-| In-App Events (App Store) | Event card 4320×1080 PNG. | Template stored in Figma project `TunePlay Marketing/In-App Event`. |
+| App Icon | 1024×1024 PNG exported from `assets/app-icon.svg`. Render the vector at 1024 px and deliver rounded variants per store requirements. | `assets/app-icon.svg` |
+| Android Adaptive Icon | 432×432 foreground SVG at `assets/adaptive-icon-foreground.svg`. Configure the background colour and monochrome layer in `app.json` before building. | `assets/adaptive-icon-foreground.svg` |
+| Feature Graphic (Play) | 1024×500 PNG with gradient background and waveform overlay. Maintain the master file in the TunePlay marketing Figma project. | TunePlay Marketing Figma |
+| App Store Screenshots | Six 1290×2796 PNG captures targeting 6.7" devices. Capture using the latest build on iPhone 15 Pro Max via Xcode or TestFlight. | Capture script `e2e/capture-screenshots.ts` or manual device capture |
+| Play Store Screenshots | Eight 1242×2688 PNG captures for phones; optional 2560×1600 for tablets. | Manual capture or emulator recording |
+| Promo Video | 30-second 4K 16:9 walkthrough exported as H.264 MP4. Use the latest storyboard from marketing. | TunePlay Marketing Figma |
 
 ## Localization
 
-- English (US) complete.
-- Additional locales planned for M6: Spanish (es-ES) and Japanese (ja-JP). Strings tracked in `src/i18n/`.
+- English (US) baseline maintained in the repository.
+- Additional locales should live in `src/i18n/` and be reflected in localized metadata files before
+  submission.
 
-## Privacy Details
+## Privacy disclosures
 
-- Data collection matrix completed in App Store Connect and Play Console.
-- Firebase Analytics data is declared as **not linked to user identity**.
-- Crashlytics data categorized under **Diagnostics**.
+- Ensure the privacy questionnaire answers in both stores mirror the commitments in
+  `docs/privacy-policy.md`.
+- Confirm analytics and advertising toggles remain opt-in only and documented in the submission notes.
 
-## Review Checklist
+## Review checklist
 
-- [x] Confirm that all screenshots match the current UI.
-- [x] Validate microphone permission copy against `Info.plist`.
-- [x] Ensure age rating questionnaire responses are up to date.
-- [x] Double-check that the promo video demonstrates in-app experience only.
+- [ ] Metadata matches the shipped build (version number, feature summary, screenshots).
+- [ ] Microphone permission copy in `Info.plist` and the Play Console consent text are up to date.
+- [ ] Feature graphic, icon, and screenshot assets have been regenerated against the current UI.
+- [ ] Support and privacy URLs resolve and reflect the latest policy language.
 
-## Storage
-
-All binaries, layered design files, and localized text sit in the private `TunePlay Drive → Releases → Store Collateral` folder with read-only sharing for marketing and QA.
+Store collateral should be archived alongside the submitted build artifacts in your secure release
+storage so future releases can diff changes quickly.
