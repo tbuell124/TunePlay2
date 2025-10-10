@@ -1,5 +1,0 @@
-00:00:00 CPU%: 16.2  RSS: 142MB  GPU%: 21  FrameDrop%: 0.0  Battery: 87%
-00:02:30 CPU%: 17.8  RSS: 148MB  GPU%: 23  FrameDrop%: 0.0  Battery: 86%
-00:05:00 CPU%: 18.6  RSS: 152MB  GPU%: 24  FrameDrop%: 0.0  Battery: 85%
-00:07:30 CPU%: 19.4  RSS: 156MB  GPU%: 26  FrameDrop%: 0.0  Battery: 84%
-00:10:00 CPU%: 19.9  RSS: 158MB  GPU%: 26  FrameDrop%: 0.1  Battery: 84%

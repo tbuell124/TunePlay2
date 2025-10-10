@@ -2,30 +2,40 @@
 
 _Last updated: November 2024_
 
-TunePlay Zero Touch ("TunePlay", "we", "our") only captures microphone audio to detect the pitch of instruments in real time.
-Audio never leaves your device. We do not persist raw recordings or upload them to any server.
+TunePlay Zero Touch ("TunePlay", "we", "our") processes microphone input entirely on-device to
+deliver ultra-low latency tuning. No raw audio is transmitted or stored outside your device.
 
 ## Data we collect
 
-- **Microphone signal (processed on-device only).** The native audio engine analyses frames in memory to determine pitch and loudness.
-- **Advertising identifiers.** If you grant personalised ads consent, Google Mobile Ads may access the device advertising ID to serve relevant campaigns.
-- **Crash and performance telemetry.** When analytics toggles are enabled, anonymised crash dumps and performance events are sent to Firebase to help us resolve issues.
+- **Microphone signal (on-device only).** The native audio engine analyses frames in memory to
+determine pitch and loudness. Frames are discarded immediately after processing.
+- **Advertising identifiers.** If you consent to personalised ads, Google Mobile Ads accesses the
+device advertising ID to serve appropriate campaigns. Without consent we request non-personalised ads
+only.
+- **Diagnostics telemetry.** When analytics toggles are enabled, anonymised crash dumps and
+performance events are sent to Firebase Crashlytics and Analytics to help us improve stability.
 
-## How we use your data
+## How we use data
 
-- Drive the pitch-detection visualiser and haptic guidance entirely on-device.
-- Measure reliability (latency, frame drops) to maintain ultra-low latency performance.
-- Honour your advertising and analytics preferences at runtime.
+- Provide tuning visualisations, haptic guidance, and adaptive smoothing entirely on-device.
+- Measure latency, frame timing, and failure rates so we can maintain performance targets.
+- Honour your advertising and analytics preferences at runtime and across app launches.
 
 ## Your choices
 
-- **Microphone access.** You can revoke the microphone permission from iOS Settings → TunePlay.
-- **Ads and analytics.** Use the Settings gear in the tuner to disable haptics and open the privacy policy. Consent preferences live under Settings → Privacy.
-- **Contact.** Reach out at support@tuneplay.app for data questions or deletion requests.
+- **Microphone access.** Revoke the microphone permission at any time from iOS Settings → TunePlay or
+Android Settings → Apps → TunePlay.
+- **Ads and analytics.** Use the in-app Privacy controls to toggle personalised ads, analytics, and
+Crashlytics. Preferences persist in secure local storage.
+- **Contact.** Email support@tuneplay.app for privacy questions or to request data deletion of any
+cloud telemetry associated with your identifiers.
 
 ## Third-party services
 
-1. **Google Mobile Ads** for interstitial and banner ads. See Google’s Privacy Policy for more details.
-2. **Firebase Analytics and Crashlytics** for optional diagnostics.
+1. **Google Mobile Ads SDK** for banner/interstitial advertising. Review Google’s policies at
+   https://policies.google.com/privacy.
+2. **Firebase Analytics & Crashlytics** for optional diagnostics. Review Firebase policies at
+   https://firebase.google.com/support/privacy.
 
-By continuing to use TunePlay you agree to this policy. We will update this document whenever features change how data is processed.
+We update this policy when features change how data is processed. Continuing to use TunePlay after
+updates means you accept the revised policy.
