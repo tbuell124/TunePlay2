@@ -18,13 +18,38 @@ export type PrivacyContextValue = {
 
 const PrivacyContext = createContext<PrivacyContextValue | undefined>(undefined);
 
+type PreferenceReducerResult = {
+  next: PrivacyPreferences;
+  changed: boolean;
+};
+
 const applyPreferencePatch = (
   preferences: PrivacyPreferences,
   patch: Partial<PrivacyPreferences>
-): PrivacyPreferences => ({
-  ...preferences,
-  ...patch
-});
+): PreferenceReducerResult => {
+  let changed = false;
+  let working: PrivacyPreferences | null = null;
+
+  (Object.keys(patch) as (keyof PrivacyPreferences)[]).forEach((key) => {
+    const value = patch[key];
+    if (value === undefined) {
+      return;
+    }
+    const source = (working ?? preferences)[key];
+    if (source !== value) {
+      if (!working) {
+        working = { ...preferences };
+      }
+      working[key] = value as PrivacyPreferences[typeof key];
+      changed = true;
+    }
+  });
+
+  return {
+    next: working ?? preferences,
+    changed
+  };
+};
 
 export const PrivacyProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [state, setState] = useState<PrivacyRuntimeState>({
@@ -37,21 +62,33 @@ export const PrivacyProvider: React.FC<React.PropsWithChildren> = ({ children })
 
     loadPrivacyPreferences()
       .then((preferences) => {
-        if (isMounted) {
-          setState({
+        if (!isMounted) {
+          return;
+        }
+        setState((prev) => {
+          if (prev.status === 'ready') {
+            return prev;
+          }
+          return {
             status: 'ready',
             preferences
-          });
-        }
+          };
+        });
       })
       .catch((error) => {
         console.warn('[privacy] Unable to read stored preferences', error);
-        if (isMounted) {
-          setState({
+        if (!isMounted) {
+          return;
+        }
+        setState((prev) => {
+          if (prev.status === 'ready') {
+            return prev;
+          }
+          return {
             status: 'ready',
             preferences: defaultPrivacyPreferences
-          });
-        }
+          };
+        });
       });
 
     return () => {
@@ -59,49 +96,78 @@ export const PrivacyProvider: React.FC<React.PropsWithChildren> = ({ children })
     };
   }, []);
 
-  const commitPreferences = useCallback(async (nextPreferences: PrivacyPreferences) => {
-    setState({
-      status: 'ready',
-      preferences: nextPreferences
-    });
-    await persistPrivacyPreferences(nextPreferences);
-  }, []);
+  const commitPreferences = useCallback(
+    async (
+      updater: (current: PrivacyPreferences) => PreferenceReducerResult
+    ) => {
+      let nextPreferences: PrivacyPreferences | null = null;
+      let shouldPersist = false;
+
+      setState((prev) => {
+        const result = updater(prev.preferences);
+        nextPreferences = result.next;
+        shouldPersist = result.changed;
+
+        if (!result.changed && prev.status === 'ready') {
+          return prev;
+        }
+
+        return {
+          status: 'ready',
+          preferences: result.next
+        };
+      });
+
+      if (shouldPersist && nextPreferences) {
+        try {
+          await persistPrivacyPreferences(nextPreferences);
+        } catch (error) {
+          console.warn('[privacy] Unable to persist preferences', error);
+        }
+      }
+    },
+    []
+  );
 
   const setAnalyticsOptIn = useCallback(
     async (value: boolean) => {
-      const nextPreferences = applyPreferencePatch(state.preferences, { analyticsOptIn: value });
-      await commitPreferences(nextPreferences);
+      await commitPreferences((current) =>
+        applyPreferencePatch(current, { analyticsOptIn: value })
+      );
     },
-    [commitPreferences, state.preferences]
+    [commitPreferences]
   );
 
   const setCrashlyticsOptIn = useCallback(
     async (value: boolean) => {
-      const nextPreferences = applyPreferencePatch(state.preferences, { crashlyticsOptIn: value });
-      await commitPreferences(nextPreferences);
+      await commitPreferences((current) =>
+        applyPreferencePatch(current, { crashlyticsOptIn: value })
+      );
     },
-    [commitPreferences, state.preferences]
+    [commitPreferences]
   );
 
   const setAdsPersonalizationOptIn = useCallback(
     async (value: boolean) => {
-      const nextPreferences = applyPreferencePatch(state.preferences, {
-        adsPersonalizationOptIn: value
-      });
-      await commitPreferences(nextPreferences);
+      await commitPreferences((current) =>
+        applyPreferencePatch(current, {
+          adsPersonalizationOptIn: value
+        })
+      );
     },
-    [commitPreferences, state.preferences]
+    [commitPreferences]
   );
 
   const recordConsentStatus = useCallback(
     async (status: ConsentStatus) => {
-      const nextPreferences = applyPreferencePatch(state.preferences, {
-        lastConsentStatus: status,
-        lastConsentUpdate: new Date().toISOString()
-      });
-      await commitPreferences(nextPreferences);
+      await commitPreferences((current) =>
+        applyPreferencePatch(current, {
+          lastConsentStatus: status,
+          lastConsentUpdate: new Date().toISOString()
+        })
+      );
     },
-    [commitPreferences, state.preferences]
+    [commitPreferences]
   );
 
   const value = useMemo<PrivacyContextValue>(

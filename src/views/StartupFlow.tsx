@@ -214,6 +214,10 @@ const StartupFlow: React.FC = () => {
     setPhase('ready');
   }, [canDismissAd]);
 
+  const handleBannerDismiss = useCallback(() => {
+    setBannerDismissed(true);
+  }, [setBannerDismissed]);
+
   const renderSplash = () => (
     <View style={styles.center} testID="startup-splash">
       <TunePlayMark size={200} />
@@ -307,7 +311,7 @@ const StartupFlow: React.FC = () => {
         placement="loading"
         visible={showLoadingBanner}
         adsEnabled={adsEnabled}
-        onDismiss={() => setBannerDismissed(true)}
+        onDismiss={handleBannerDismiss}
         requestNonPersonalizedAdsOnly={!!requestNonPersonalizedAdsOnly}
       />
     </View>
