@@ -9,6 +9,7 @@
 #include "../dsp/pitch_mpm.hpp"
 #include "../dsp/pitch_types.hpp"
 #include "../dsp/pitch_yin.hpp"
+#include "../dsp/real_cepstrum_guard.hpp"
 #include "PitchMath.hpp"
 #include "RingBuffer.hpp"
 
@@ -18,8 +19,8 @@ class PitchEngine {
  public:
   struct Configuration {
     double sampleRate{48000.0};
-    std::size_t windowSize{2048};
-    std::size_t hopSize{256};
+    std::size_t windowSize{1536};
+    std::size_t hopSize{96};
     double confidenceThreshold{0.6};
   };
 
@@ -43,6 +44,7 @@ class PitchEngine {
   Configuration configuration_;
   std::unique_ptr<dsp::PitchYin> yin_;
   std::unique_ptr<dsp::PitchMpm> mpm_;
+  std::unique_ptr<dsp::RealCepstrumGuard> cepstrumGuard_;
   std::vector<float> windowBuffer_;
   std::vector<float> hannWindow_;
   std::vector<float> accumulationBuffer_;
