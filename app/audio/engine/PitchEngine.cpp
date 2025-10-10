@@ -30,6 +30,8 @@ PitchEngine::PitchEngine(const Configuration& configuration)
     : configuration_(configuration),
       yin_(std::make_unique<dsp::PitchYin>(configuration.sampleRate, configuration.windowSize)),
       mpm_(std::make_unique<dsp::PitchMpm>(configuration.sampleRate, configuration.windowSize)),
+      cepstrumGuard_(
+          std::make_unique<dsp::RealCepstrumGuard>(configuration.sampleRate, configuration.windowSize)),
       windowBuffer_(configuration.windowSize, 0.0f),
       hannWindow_(configuration.windowSize, 0.0f),
       accumulationBuffer_(configuration.windowSize, 0.0f),
@@ -40,6 +42,12 @@ PitchEngine::PitchEngine(const Configuration& configuration)
 void PitchEngine::updateDetectors() {
   yin_ = std::make_unique<dsp::PitchYin>(configuration_.sampleRate, configuration_.windowSize);
   mpm_ = std::make_unique<dsp::PitchMpm>(configuration_.sampleRate, configuration_.windowSize);
+  if (cepstrumGuard_) {
+    cepstrumGuard_->configure(configuration_.sampleRate, configuration_.windowSize);
+  } else {
+    cepstrumGuard_ =
+        std::make_unique<dsp::RealCepstrumGuard>(configuration_.sampleRate, configuration_.windowSize);
+  }
   windowBuffer_.assign(configuration_.windowSize, 0.0f);
   hannWindow_.resize(configuration_.windowSize);
   if (configuration_.windowSize < 2) {
@@ -125,8 +133,22 @@ void PitchEngine::process(const float* data, std::size_t frameCount, double time
       }
 
       if (chosenEstimate.isValid && chosenEstimate.frequencyHz > 0.0) {
-        const auto frame = buildFrame(chosenEstimate, rmsDb, timestampSeconds);
-        ringBuffer_.push(frame);
+        if (cepstrumGuard_) {
+          auto guardResult = cepstrumGuard_->evaluate(windowBuffer_, chosenEstimate.frequencyHz);
+          if (!guardResult.keepOriginal) {
+            if (guardResult.candidateFrequencyHz > 0.0) {
+              chosenEstimate.frequencyHz = guardResult.candidateFrequencyHz;
+              chosenEstimate.clarity = std::min(chosenEstimate.clarity, configuration_.confidenceThreshold);
+            } else {
+              chosenEstimate.isValid = false;
+            }
+          }
+        }
+
+        if (chosenEstimate.isValid && chosenEstimate.frequencyHz > 0.0) {
+          const auto frame = buildFrame(chosenEstimate, rmsDb, timestampSeconds);
+          ringBuffer_.push(frame);
+        }
       }
     }
 

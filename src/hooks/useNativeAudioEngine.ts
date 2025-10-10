@@ -48,7 +48,12 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
       appState.current = nextState;
     };
 
-    configureEngine({sampleRate: 48000, windowSize: 2048, hopSize: 256, confidenceThreshold: 0.6});
+    configureEngine({
+      sampleRate: 48000,
+      windowSize: 1536,
+      hopSize: 96,
+      confidenceThreshold: 0.6,
+    });
 
     startEngine()
       .then(() => {

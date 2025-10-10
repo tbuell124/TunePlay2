@@ -14,6 +14,7 @@ set(SHARED_SOURCES
   ${APP_ROOT}/audio/engine/MonotonicClock.cpp
   ${APP_ROOT}/audio/dsp/pitch_yin.cpp
   ${APP_ROOT}/audio/dsp/pitch_mpm.cpp
+  ${APP_ROOT}/audio/dsp/real_cepstrum_guard.cpp
   ${APP_ROOT}/jsi/TunePlayAudioHostObject.cpp
   ${CMAKE_SOURCE_DIR}/OboeAudioEngine.cpp
   ${CMAKE_SOURCE_DIR}/TunePlayAudioModule.cpp
