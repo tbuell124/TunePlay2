@@ -15,11 +15,10 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
-    "@react-native-firebase/analytics": "^20.5.0",
-    "@react-native-firebase/app": "^20.5.0",
-    "@react-native-firebase/crashlytics": "^20.5.0",
+    "@react-native-firebase/analytics": "23.4.0",
+    "@react-native-firebase/app": "23.4.0",
+    "@react-native-firebase/crashlytics": "23.4.0",
     "@shopify/react-native-skia": "2.2.12",
-    "expo": "54.0.12",
     "i18next": "^23.11.5",
     "react": "19.1.0",
     "react-i18next": "^13.4.2",
@@ -32,6 +31,10 @@
     "react-native-svg": "15.12.1"
   },
   "devDependencies": {
+    "@babel/plugin-transform-class-properties": "^7.27.1",
+    "@babel/plugin-transform-private-methods": "^7.27.1",
+    "@babel/plugin-transform-private-property-in-object": "^7.27.1",
+    "@react-native-community/cli": "^20.0.2",
     "@react-native-community/eslint-config": "^3.2.0",
     "@react-native/metro-config": "file:packages/@react-native/metro-config",
     "@types/jest": "^29.5.12",
@@ -40,12 +43,14 @@
     "@typescript-eslint/eslint-plugin": "^8.13.0",
     "@typescript-eslint/parser": "^8.13.0",
     "babel-plugin-transform-inline-environment-variables": "0.4.4",
+    "babel-preset-expo": "^54.0.4",
     "detox": "^20.10.2",
     "eslint": "^9.14.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-native": "^5.0.0",
+    "expo": "^54.0.13",
     "jest": "^29.7.0",
     "metro-react-native-babel-preset": "0.77.0",
     "metro-react-native-babel-transformer": "file:packages/metro-react-native-babel-transformer",
@@ -57,5 +62,6 @@
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
   },
-  "packageManager": "npm@10.8.2"
+  "packageManager": "npm@10.8.2",
+  "main": "index.js"
 }

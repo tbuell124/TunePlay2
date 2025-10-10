@@ -1,4 +1,3 @@
-// @ts-check
-const {getDefaultConfig} = require('@react-native/metro-config');
-
+// Expo-friendly Metro config
+const { getDefaultConfig } = require('expo/metro-config');
 module.exports = getDefaultConfig(__dirname);

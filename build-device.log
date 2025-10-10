@@ -1,0 +1,7 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -workspace ios/TunePlayZeroTouch.xcworkspace -scheme TunePlayZeroTouch -configuration Debug -destination id=7C167231-340E-5D65-B7C7-947FA7AEC31E -allowProvisioningUpdates DEVELOPMENT_TEAM=WGSJ4MZ4ZP PRODUCT_BUNDLE_IDENTIFIER=com.tuneplay.zerotouch build
+
+Build settings from command line:
+    DEVELOPMENT_TEAM = WGSJ4MZ4ZP
+    PRODUCT_BUNDLE_IDENTIFIER = com.tuneplay.zerotouch
+
