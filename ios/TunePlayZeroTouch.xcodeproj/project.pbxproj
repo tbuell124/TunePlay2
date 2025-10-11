@@ -18,10 +18,8 @@
                 0E38D05C9DE34EBBAA00B646 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744B51A937D7480FA47C8432 /* SceneDelegate.swift */; };
                 A1F5D6AB27C94F0F9D90F905 /* TunePlayAudioModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */; };
                 A1F5D6AC27C94F0F9D90F905 /* TunePlayAudioEngine.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */; };
-                A1F5D6AD27C94F0F9D90F906 /* TunePlayMetalBufferCopier.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A627C94F0F9D90F902 /* TunePlayMetalBufferCopier.mm */; };
+                A1F5D6AD27C94F0F9D90F906 /* TunePlayAudioBufferCopier.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */; };
                 A1F5D6AE27C94F0F9D90F906 /* TunePlayAudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */; };
-                A1F5D6AF27C94F0F9D90F907 /* TunePlayCopyKernel.metal in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A827C94F0F9D90F903 /* TunePlayCopyKernel.metal */; };
-                A1F5D6B127C94F0F9D90F908 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F5D6B027C94F0F9D90F908 /* Metal.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,11 +42,9 @@
                 A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayAudioModule.mm; sourceTree = "<group>"; };
                 A1F5D6A327C94F0F9D90F901 /* TunePlayAudioEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudio/TunePlayAudioEngine.h; sourceTree = "<group>"; };
                 A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayAudioEngine.mm; sourceTree = "<group>"; };
-                A1F5D6A527C94F0F9D90F902 /* TunePlayMetalBufferCopier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudio/TunePlayMetalBufferCopier.h; sourceTree = "<group>"; };
-                A1F5D6A627C94F0F9D90F902 /* TunePlayMetalBufferCopier.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayMetalBufferCopier.mm; sourceTree = "<group>"; };
+                A1F5D6A527C94F0F9D90F902 /* TunePlayAudioBufferCopier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudio/TunePlayAudioBufferCopier.h; sourceTree = "<group>"; };
+                A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayAudioBufferCopier.mm; sourceTree = "<group>"; };
                 A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TunePlayAudio/TunePlayAudioSession.swift; sourceTree = "<group>"; };
-                A1F5D6A827C94F0F9D90F903 /* TunePlayCopyKernel.metal */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.metal; path = TunePlayAudio/Shaders/TunePlayCopyKernel.metal; sourceTree = "<group>"; };
-                A1F5D6B027C94F0F9D90F908 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,7 +53,6 @@
 			buildActionMask = 2147483647;
                         files = (
                                 D72FB999E4F248DE0CB7FB55 /* libPods-TunePlayZeroTouch.a in Frameworks */,
-                                A1F5D6B127C94F0F9D90F908 /* Metal.framework in Frameworks */,
                         );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,7 +80,6 @@
                         isa = PBXGroup;
                         children = (
                                 ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-                                A1F5D6B027C94F0F9D90F908 /* Metal.framework */,
                                 6DC717DC2758586EA0EBA78D /* libPods-TunePlayZeroTouch.a */,
                         );
                         name = Frameworks;
@@ -154,20 +148,11 @@
                                 A1F5D6A127C94F0F9D90F900 /* TunePlayAudioModule.h */,
                                 A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */,
                                 A1F5D6A327C94F0F9D90F901 /* TunePlayAudioEngine.h */,
-                                A1F5D6A627C94F0F9D90F902 /* TunePlayMetalBufferCopier.mm */,
-                                A1F5D6A527C94F0F9D90F902 /* TunePlayMetalBufferCopier.h */,
+                                A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */,
+                                A1F5D6A527C94F0F9D90F902 /* TunePlayAudioBufferCopier.h */,
                                 A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */,
-                                A1F5D6AA27C94F0F9D90F904 /* Shaders */,
                         );
                         path = TunePlayAudio;
-                        sourceTree = "<group>";
-                };
-                A1F5D6AA27C94F0F9D90F904 /* Shaders */ = {
-                        isa = PBXGroup;
-                        children = (
-                                A1F5D6A827C94F0F9D90F903 /* TunePlayCopyKernel.metal */,
-                        );
-                        path = Shaders;
                         sourceTree = "<group>";
                 };
                 ECAB08E35A060E5BC203A034 /* ExpoModulesProviders */ = {
@@ -446,7 +431,6 @@
                                 A1F5D6AB27C94F0F9D90F905 /* TunePlayAudioModule.mm in Sources */,
                                 A1F5D6AC27C94F0F9D90F905 /* TunePlayAudioEngine.mm in Sources */,
                                 A1F5D6AD27C94F0F9D90F906 /* TunePlayMetalBufferCopier.mm in Sources */,
-                                A1F5D6AF27C94F0F9D90F907 /* TunePlayCopyKernel.metal in Sources */,
                         );
 			runOnlyForDeploymentPostprocessing = 0;
 		};

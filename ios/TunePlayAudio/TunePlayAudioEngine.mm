@@ -4,7 +4,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <os/log.h>
 
-#import "TunePlayMetalBufferCopier.h"
+#import "TunePlayAudioBufferCopier.h"
 #import "TunePlayZeroTouch-Swift.h"
 
 #include <algorithm>
@@ -29,7 +29,7 @@ double hostTimeToSeconds(uint64_t hostTime) {
 @interface TunePlayAudioEngine () {
   std::shared_ptr<tuneplay::audio::engine::PitchEngine> _pitchEngine;
   AVAudioEngine *_engine;
-  TunePlayMetalBufferCopier *_copier;
+  TunePlayAudioBufferCopier *_copier;
   BOOL _running;
   tuneplay::audio::engine::PitchEngine::Configuration _lastConfiguration;
 }
@@ -45,7 +45,7 @@ double hostTimeToSeconds(uint64_t hostTime) {
   if (self) {
     _pitchEngine = std::move(pitchEngine);
     _engine = [[AVAudioEngine alloc] init];
-    _copier = [[TunePlayMetalBufferCopier alloc] init];
+    _copier = [[TunePlayAudioBufferCopier alloc] init];
     _running = NO;
     if (_pitchEngine) {
       _lastConfiguration = _pitchEngine->configuration();
