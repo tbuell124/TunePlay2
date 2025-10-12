@@ -3,7 +3,6 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <vector>
 
 #include "../dsp/pitch_mpm.hpp"
@@ -52,7 +51,8 @@ class PitchEngine {
   double lastTimestamp_{0.0};
   engine::RingBuffer<dsp::PitchFrame> ringBuffer_;
   mutable std::mutex configurationMutex_;
-  std::optional<Configuration> pendingConfiguration_;
+  Configuration pendingConfiguration_{};
+  bool hasPendingConfiguration_{false};
   std::atomic<bool> configurationDirty_{false};
   std::atomic<bool> resetRequested_{false};
 };
