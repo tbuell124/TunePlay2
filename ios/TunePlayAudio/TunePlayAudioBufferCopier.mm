@@ -33,7 +33,7 @@ os_log_t audioLog() {
     return nullptr;
   }
 
-  const AVAudioFormat *format = buffer.format;
+  AVAudioFormat *format = buffer.format;
   if (format.commonFormat == AVAudioPCMFormatFloat32 &&
       format.channelCount == 1 &&
       buffer.floatChannelData &&
