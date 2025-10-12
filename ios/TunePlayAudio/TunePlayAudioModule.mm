@@ -9,7 +9,6 @@
 
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <string>
 
 #include "../../app/audio/engine/PitchEngine.hpp"
@@ -86,7 +85,7 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
     return @NO;
   }
 
-auto runtimeExecutor = [bridge runtimeExecutor];
+  auto runtimeExecutor = [bridge runtimeExecutor];
   if (!runtimeExecutor) {
     RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
@@ -98,26 +97,44 @@ auto runtimeExecutor = [bridge runtimeExecutor];
     pitchEngine = ensurePitchEngineLocked();
   }
 
-  auto semaphore = dispatch_semaphore_create(0);
-  auto installError = std::make_shared<std::optional<std::string>>();
+  struct InstallErrorState {
+    std::mutex mutex;
+    bool hasError{false};
+    std::string message;
+  };
 
-  runtimeExecutor([pitchEngine, semaphore, installError](facebook::jsi::Runtime &runtime) {
+  auto errorState = std::make_shared<InstallErrorState>();
+  auto semaphore = dispatch_semaphore_create(0);
+
+  runtimeExecutor([pitchEngine, semaphore, errorState](facebook::jsi::Runtime &runtime) {
     try {
       tuneplay::jsi::installTunePlayAudioBinding(runtime, pitchEngine);
     } catch (const std::exception &error) {
-      *installError = std::string("TunePlayAudioModule: failed to install binding - ") +
-                      error.what();
+      std::lock_guard<std::mutex> lock(errorState->mutex);
+      errorState->hasError = true;
+      errorState->message = std::string("TunePlayAudioModule: failed to install binding - ") +
+                            error.what();
     } catch (...) {
-      *installError =
-          std::string("TunePlayAudioModule: failed to install binding due to an unknown error");
+      std::lock_guard<std::mutex> lock(errorState->mutex);
+      errorState->hasError = true;
+      errorState->message =
+          "TunePlayAudioModule: failed to install binding due to an unknown error";
     }
     dispatch_semaphore_signal(semaphore);
   });
 
   dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
 
-  if (installError->has_value()) {
-    RCTLogError(@"%s", installError->value().c_str());
+  bool hasError = false;
+  std::string errorMessage;
+  {
+    std::lock_guard<std::mutex> lock(errorState->mutex);
+    hasError = errorState->hasError;
+    errorMessage = errorState->message;
+  }
+
+  if (hasError) {
+    RCTLogError(@"%s", errorMessage.c_str());
     return @NO;
   }
 
