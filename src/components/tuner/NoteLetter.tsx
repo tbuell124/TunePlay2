@@ -10,6 +10,7 @@ import {
 } from '@shopify/react-native-skia';
 import {HexColor, lighten} from '../../theme';
 import {extractNoteParts} from '../../utilities/music';
+import ProgressRing from './ProgressRing';
 
 type NoteLetterProps = {
   noteParts: ReturnType<typeof extractNoteParts>;
@@ -20,11 +21,14 @@ type NoteLetterProps = {
   isSilent: boolean;
   energy: number;
   locked: boolean;
+  lockHoldMillis: number;
+  onLockAchieved: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
 const CANVAS_WIDTH = 260;
 const CANVAS_HEIGHT = 240;
+const RING_SIZE = 200;
 
 const NoteLetter: React.FC<NoteLetterProps> = ({
   noteParts,
@@ -35,6 +39,8 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
   isSilent,
   energy,
   locked,
+  lockHoldMillis,
+  onLockAchieved,
   style
 }) => {
   const {t} = useTranslation();
@@ -106,7 +112,9 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
   }, [accessibleNote, cents, centsMagnitude, formattedCents, isSilent, locked, t]);
 
   const glow = Math.max(energy, isSilent ? 0.25 : 0.0);
-  const ringStroke = 2 + glow * 2.6;
+  const ringStroke = 12 + glow * 6;
+  const ringOffsetX = CANVAS_WIDTH / 2 - RING_SIZE / 2;
+  const ringOffsetY = CANVAS_HEIGHT / 2 - 12 - RING_SIZE / 2;
 
   return (
     <View
@@ -117,17 +125,19 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
       accessibilityHint={t('tuner.accessibility.hint')}
       importantForAccessibility="yes"
     >
+      <ProgressRing
+        cents={cents}
+        locked={locked}
+        holdMillis={lockHoldMillis}
+        accentColour={colour}
+        trackColour={ringColour}
+        strokeWidth={ringStroke}
+        size={RING_SIZE}
+        style={[styles.progressRing, {left: ringOffsetX, top: ringOffsetY}]}
+        onLockAchieved={onLockAchieved}
+      />
       <Canvas style={styles.canvas}>
         <Group>
-          <Circle
-            cx={CANVAS_WIDTH / 2}
-            cy={CANVAS_HEIGHT / 2 - 12}
-            r={92 + glow * 8}
-            color={ringColour}
-            style="stroke"
-            strokeWidth={ringStroke}
-            opacity={0.55}
-          />
           <Circle
             cx={CANVAS_WIDTH / 2}
             cy={CANVAS_HEIGHT / 2 - 12}
@@ -216,6 +226,9 @@ const styles = StyleSheet.create({
   canvas: {
     width: CANVAS_WIDTH,
     height: CANVAS_HEIGHT
+  },
+  progressRing: {
+    position: 'absolute'
   }
 });
 

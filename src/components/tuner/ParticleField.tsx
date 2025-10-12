@@ -1,4 +1,4 @@
-import React, {useMemo, useRef} from 'react';
+import React, {useEffect, useMemo, useRef} from 'react';
 import {StyleProp, StyleSheet, ViewStyle} from 'react-native';
 import {
   Canvas,
@@ -25,12 +25,28 @@ type ParticleFieldProps = {
   locked: boolean;
   isSilent: boolean;
   lockHoldMillis: number;
+  confettiKey?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 const PARTICLE_COUNT = 2200;
 const CRYSTALLISE_MIN_HOLD_MS = 400;
 const CRYSTALLISE_DURATION_MS = 520;
+const CONFETTI_LIFETIME_MS = 1400;
+const CONFETTI_BURST_COUNT = 120;
+
+type ConfettiParticle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  age: number;
+  life: number;
+  spin: number;
+  spinVelocity: number;
+  color: ReturnType<typeof Skia.Color>;
+};
 
 function createParticle(): Particle {
   return {
@@ -56,6 +72,7 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
   locked,
   isSilent,
   lockHoldMillis,
+  confettiKey = 0,
   style
 }) => {
   const particlesRef = useRef<Particle[]>([]);
@@ -70,6 +87,16 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
     background.setAntiAlias(true);
     return {foreground, background};
   }, []);
+
+  const pendingBurstsRef = useRef(0);
+  const confettiRef = useRef<ConfettiParticle[]>([]);
+
+  useEffect(() => {
+    if (confettiKey === 0) {
+      return;
+    }
+    pendingBurstsRef.current += 1;
+  }, [confettiKey]);
 
   const lockVisualRef = useRef<LockVisualState>({
     lastLockTimestamp: null,
@@ -101,6 +128,18 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
 
       const particleColor = lighten(colour, 0.35);
       paints.foreground.setColor(Skia.Color(particleColor));
+
+      if (pendingBurstsRef.current > 0) {
+        const confettiColours = [
+          lighten(colour, 0.2),
+          lighten(colour, 0.45),
+          mixColors(colour, '#FFFFFF', 0.4),
+          '#F3F8FF',
+          '#FFDF99'
+        ];
+        spawnConfetti(confettiRef.current, width, height, confettiColours);
+        pendingBurstsRef.current -= 1;
+      }
 
       const state = lockVisualRef.current;
       if (locked && !isSilent) {
@@ -162,12 +201,80 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
         const radius = (particle.size + energy * 1.2) * radiusBoost;
         canvas.drawCircle(particle.x * width, particle.y * height, radius, paints.foreground);
       });
+
+      if (confettiRef.current.length) {
+        drawConfetti(canvas, confettiRef.current, info.deltaMs, width, height);
+      }
     },
     [cents, colour, energy, isSilent, lockHoldMillis, locked, paints]
   );
 
   return <Canvas style={[styles.canvas, style]} onDraw={draw} />;
 };
+
+function spawnConfetti(
+  bucket: ConfettiParticle[],
+  width: number,
+  height: number,
+  colours: (HexColor | string)[]
+) {
+  const originX = width / 2;
+  const originY = height / 2 - height * 0.12;
+  for (let index = 0; index < CONFETTI_BURST_COUNT; index += 1) {
+    const theta = Math.random() * Math.PI * 2;
+    const speed = 120 + Math.random() * 160;
+    const vx = Math.cos(theta) * speed;
+    const vy = Math.sin(theta) * speed - 220;
+    const size = 6 + Math.random() * 8;
+    const colour = colours[index % colours.length];
+    bucket.push({
+      x: originX,
+      y: originY,
+      vx,
+      vy,
+      size,
+      age: 0,
+      life: CONFETTI_LIFETIME_MS + Math.random() * 400,
+      spin: Math.random() * Math.PI * 2,
+      spinVelocity: (Math.random() - 0.5) * 6,
+      color: Skia.Color(colour)
+    });
+  }
+}
+
+function drawConfetti(
+  canvas: any,
+  particles: ConfettiParticle[],
+  deltaMs: number,
+  width: number,
+  height: number
+) {
+  const delta = Math.min(deltaMs / 1000, 0.032);
+  const paint = Skia.Paint();
+  paint.setAntiAlias(true);
+  for (let index = particles.length - 1; index >= 0; index -= 1) {
+    const particle = particles[index];
+    particle.age += deltaMs;
+    if (particle.age >= particle.life) {
+      particles.splice(index, 1);
+      continue;
+    }
+    particle.vy += 600 * delta;
+    particle.vx *= 0.985;
+    particle.x += particle.vx * delta;
+    particle.y += particle.vy * delta;
+    particle.spin += particle.spinVelocity * delta;
+    const opacity = clamp(1 - particle.age / particle.life, 0, 1);
+
+    canvas.save();
+    canvas.translate(particle.x, particle.y);
+    canvas.rotate(particle.spin);
+    paint.setColor(particle.color);
+    paint.setAlphaf(opacity);
+    canvas.drawRect(Skia.XYWHRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * 0.6), paint);
+    canvas.restore();
+  }
+}
 
 const styles = StyleSheet.create({
   canvas: {

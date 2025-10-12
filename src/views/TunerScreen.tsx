@@ -1,4 +1,4 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useState} from 'react';
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {MacroSlider, MicroSlider, NoteLetter} from '../components/tuner';
@@ -30,6 +30,7 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
   const state = useTunerState(listening);
   const {width} = useWindowDimensions();
   const sliderWidth = Math.max(280, Math.min(width - 48, 340));
+  const [confettiKey, setConfettiKey] = useState(0);
 
   useHaptics({
     enabled: listening,
@@ -59,6 +60,10 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
     }
   }, [micStatus, onOpenSettings, onRequestPermission]);
 
+  const handleLockAchieved = useCallback(() => {
+    setConfettiKey(previous => previous + 1);
+  }, []);
+
   const showPermissionOverlay = !listening;
   const actionLabel = requestingPermission
     ? t('startup.requesting')
@@ -76,6 +81,7 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
           locked={state.isLocked}
           isSilent={state.isSilent}
           lockHoldMillis={state.lockHoldMillis}
+          confettiKey={confettiKey}
           style={StyleSheet.absoluteFill}
         />
       </React.Suspense>
@@ -89,6 +95,8 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
           isSilent={state.isSilent}
           energy={state.energy}
           locked={state.isLocked}
+          lockHoldMillis={state.lockHoldMillis}
+          onLockAchieved={handleLockAchieved}
         />
         <View style={styles.sliders}>
           <MacroSlider
