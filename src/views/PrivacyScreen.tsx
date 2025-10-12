@@ -5,7 +5,7 @@ import {useTranslation} from 'react-i18next';
 import {privacyPolicyMarkdown} from '../constants/privacyPolicy';
 import {palette} from '../theme';
 
-type PrivacyScreenProps = {
+export type PrivacyScreenProps = {
   visible: boolean;
   onClose: () => void;
 };
