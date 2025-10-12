@@ -13,12 +13,20 @@ set -o pipefail && xcodebuild \
   -configuration Debug \
   -sdk iphonesimulator \
   -destination 'platform=iOS Simulator,name=iPhone 15' \
-  -arch arm64 \
   -showBuildTimingSummary \
   -verbose | tee build.log
 
 grep -nE "clang.*failed|Segmentation fault|CompileC|CompileSwift" build.log | tail -n 30
 ```
+
+> ❗️ **Why no `-arch arm64` flag?** When you specify a Simulator destination,
+> Xcode automatically constrains the build to the matching architecture (arm64
+> on Apple Silicon hosts). Passing `-arch arm64` as well causes
+> `destination implies architecture, architecture must not also be
+> specified.` If you need a generic destination instead of a named device,
+> swap the `-destination` line for
+> `-destination 'generic/platform=iOS Simulator'`, optionally adding
+> `,OS=<version>` to pin the runtime.
 
 The `grep` output shows the exact source file that crashed the compiler. Use
 that context to decide whether the crash happened in Swift or C/C++ code.
