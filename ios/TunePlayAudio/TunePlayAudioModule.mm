@@ -2,13 +2,15 @@
 
 #import <React/RCTBridge+Private.h>
 #import <React/RCTBridge.h>
-#import <React/RCTCxxBridge.h>
 #import <React/RCTLog.h>
+#import <ReactCommon/RuntimeExecutor.h>
 
 #import "TunePlayAudioEngine.h"
 
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <string>
 
 #include "../../app/audio/engine/PitchEngine.hpp"
 #include "../../app/jsi/TunePlayAudioHostObject.hpp"
@@ -78,16 +80,39 @@ RCT_EXPORT_MODULE()
 }
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
-  RCTCxxBridge *cxxBridge = (RCTCxxBridge *)self.bridge;
-  if (!cxxBridge || !cxxBridge.runtime) {
-    RCTLogError(@"TunePlayAudioModule: runtime is unavailable during install");
+  auto runtimeExecutor = self.bridge.runtimeExecutor;
+  if (!runtimeExecutor) {
+    RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
   }
 
+  std::shared_ptr<PitchEngine> pitchEngine;
   {
     std::lock_guard<std::mutex> lock(globalMutex());
-    auto pitchEngine = ensurePitchEngineLocked();
-    tuneplay::jsi::installTunePlayAudioBinding(*cxxBridge.runtime, pitchEngine);
+    pitchEngine = ensurePitchEngineLocked();
+  }
+
+  auto semaphore = dispatch_semaphore_create(0);
+  auto installError = std::make_shared<std::optional<std::string>>();
+
+  runtimeExecutor([pitchEngine, semaphore, installError](facebook::jsi::Runtime &runtime) {
+    try {
+      tuneplay::jsi::installTunePlayAudioBinding(runtime, pitchEngine);
+    } catch (const std::exception &error) {
+      *installError = std::string("TunePlayAudioModule: failed to install binding - ") +
+                      error.what();
+    } catch (...) {
+      *installError =
+          std::string("TunePlayAudioModule: failed to install binding due to an unknown error");
+    }
+    dispatch_semaphore_signal(semaphore);
+  });
+
+  dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
+
+  if (installError->has_value()) {
+    RCTLogError(@"%s", installError->value().c_str());
+    return @NO;
   }
 
   dispatch_async(dispatch_get_main_queue(), ^{
