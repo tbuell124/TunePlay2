@@ -58,23 +58,24 @@ target 'TunePlayZeroTouch' do
     )
 
     installer.pods_project.targets.each do |t|
+      # Remove heavy script phases in Debug (not needed for Simulator debug builds)
+      t.shell_script_build_phases.each do |p|
+        if p.name.include?('[RNFB] Crashlytics Configuration') ||
+           p.name.include?('[RNGoogleMobileAds] Configuration')
+          UI.puts "Removing #{p.name} from #{t.name} (Debug only)"
+          p.removeFromProject if p.respond_to?(:removeFromProject)
+        end
+      end
+
       t.build_configurations.each do |c|
-        # Apple Silicon simulators should always use the arm64 slice.
+        # Apple Silicon simulators build as arm64, not x86_64
         c.build_settings['ARCHS[sdk=iphonesimulator*]'] = 'arm64'
         c.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'x86_64'
 
-        # Keep Debug builds fast and responsive for local iteration.
         if c.name == 'Debug'
           c.build_settings['ONLY_ACTIVE_ARCH'] = 'YES'
           c.build_settings['SWIFT_OPTIMIZATION_LEVEL'] = '-Onone'
           c.build_settings['SWIFT_ENABLE_EXPLICIT_MODULES'] = 'NO'
-        end
-      end
-
-      t.shell_script_build_phases.each do |p|
-        if p.name.include?('[RNFB] Crashlytics Configuration') || p.name.include?('[RNGoogleMobileAds] Configuration')
-          UI.puts "Removing #{p.name} from #{t.name} in Debug"
-          p.removeFromProject
         end
       end
     end

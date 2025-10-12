@@ -10,7 +10,7 @@
     "ios:run": "npx react-native run-ios",
     "ios:devclient": "npx expo run:ios --device && npx expo start --dev-client",
     "ios:pif-reset": "bash scripts/ios-pif-reset.sh",
-    "ios:clean:sim": "xcodebuild -workspace ios/TunePlayZeroTouch.xcworkspace -scheme TunePlayZeroTouch -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -jobs 1 clean",
+    "ios:clean:sim": "scripts/xcodebuild-arm64.sh -workspace ios/TunePlayZeroTouch.xcworkspace -scheme TunePlayZeroTouch -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -jobs 1 clean",
     "android": "expo run:android",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "typecheck": "tsc --noEmit",
