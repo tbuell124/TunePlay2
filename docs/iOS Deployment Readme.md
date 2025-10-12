@@ -1,90 +1,78 @@
-# iOS Deployment Guide
+# TunePlay iOS Deployment Playbook
 
-The following runbook walks you through submitting TunePlay Zero Touch to the App Store starting from
-an empty macOS machine. Every step has been tested from a clean clone using Expo EAS. Work through
-the sections sequentially and check off each verification item before proceeding.
+This guide explains how to take the TunePlay Zero Touch tuner from a clean macOS workstation to a production-ready build in App Store Connect. Follow the sections in order; each one includes the exact commands we use internally plus sanity checks and troubleshooting notes.
 
-> **Reminder:** Treat each release as an auditable event. Capture terminal transcripts, screenshots of
-> App Store Connect pages, and archive logs in your deployment record.
+> **Release hygiene reminder:** Record terminal transcripts, Xcode logs, and App Store Connect screenshots for every build you submit. Treat each release as an auditable event.
 
 ---
 
-## App architecture quick reference
+## 1. Know the project layout
 
-Use this snapshot of the repo to orient yourself before building archives:
+Before touching Xcode, orient yourself in the repo. These touchpoints come up in every release:
 
-- **React Native UI** in `src/` handles the splash (`StartupFlow`) and the zero-touch tuner
-  (`TunerScreen`). Microphone permission gating flows through `useMicrophonePermission`.
-- **Native audio stack** lives in `ios/TunePlayAudio`. `TunePlayAudioEngine.mm` wires
-  `AVAudioEngine` into the shared C++ `PitchEngine` from `app/audio/engine`, while
-  `TunePlayAudioSession.swift` configures `AVAudioSession` for low-latency capture.
-- **Scene lifecycle** is managed by `SceneDelegate.swift` and a custom `AppDelegate` that selects
-  between Metro and packaged bundles. Archives must include `main.jsbundle` so the packaged fallback
-  works when Metro is unavailable.
-- **Privacy disclosures** are defined in `ios/TunePlayZeroTouch/Info.plist` and
-  `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy`. Keep both files in sync with your App Store Connect
-  answers.
+- **React Native UI (`src/`)** drives the splash (`StartupFlow`) and the auto-start tuner (`TunerScreen`). Microphone permission gating happens in `useMicrophonePermission`.
+- **Native audio stack (`ios/TunePlayAudio/`)** combines `AVAudioEngine` with the shared C++ `PitchEngine` under `app/audio/engine`. `TunePlayAudioSession.swift` keeps the session in the lowest-latency capture mode available.
+- **Lifecycle glue (`ios/TunePlayZeroTouch`)**: `AppDelegate.swift` selects between Metro and the packaged bundle, while `SceneDelegate.swift` keeps audio alive through foreground/background transitions.
+- **Privacy declarations** live in `ios/TunePlayZeroTouch/Info.plist` and `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy`. Keep the wording aligned with what you file in App Store Connect.
 
-Keeping these pieces in mind will help you debug any build that behaves differently from development
-runs.
+Having these paths in mind makes it easier to debug deviations between development and archived builds.
 
 ---
 
-## 1. Accounts, certificates, and access
+## 2. Accounts and access checklist
+
+Make sure the following are in place before you start:
 
 - ✅ Active Apple Developer Program membership (Individual or Company).
-- ✅ App Store Connect access with permission to manage apps, certificates, identifiers, and profiles.
-- ✅ App Store Connect API key (`.p8`), key ID, and issuer ID if automating with EAS Submit. Store these
-  securely.
-- ✅ Access to the Firebase project that serves production analytics.
+- ✅ App Store Connect role with certificate/profile management rights.
+- ✅ App Store Connect API key (`.p8`), key ID, and issuer ID if you plan to automate submission with EAS.
+- ✅ Access to the production Firebase project for analytics/crash reporting.
 
-**Troubleshooting:** If you cannot see certificates or apps, have an Admin grant you the **Account
-Holder** or **Admin** role via **Users and Access**.
+*Troubleshooting:* If you cannot see certificates or apps, have an Admin assign you the **Account Holder** or **Admin** role inside **Users and Access**.
 
 ---
 
-## 2. Prepare macOS from scratch
+## 3. Prepare macOS from scratch
 
-Run these commands from **Terminal** on macOS 13 Ventura or newer. Use a clean shell session so cached
-paths don’t interfere with the toolchain.
+Use macOS Ventura (13) or newer. Run these commands in **Terminal**:
 
 | Tool | Version / Notes |
 | --- | --- |
 | macOS | 13 Ventura or later |
 | Xcode | 16.x from the Mac App Store |
-| Command-line tools | `xcode-select --install` |
-| Homebrew | Optional but recommended for utilities |
-| Node.js | 20.x with npm 10.x |
+| Command line tools | `xcode-select --install` |
+| Homebrew | Optional but recommended |
+| Node.js | 20.x (ships with npm 10.x) |
 | CocoaPods | 1.15+ (`brew install cocoapods`) |
 | Expo CLI | `npm install --global eas-cli` |
 
-Once installed, validate the versions:
+Validate the installs:
 
 ```bash
-sw_vers             # confirm macOS 13+
-xcodebuild -version # confirm Xcode 16.x
-xcode-select -p     # points to /Applications/Xcode.app/Contents/Developer
+sw_vers
+xcodebuild -version
+xcode-select -p
 git --version
-node --version      # expect v20.*
-npm --version       # expect 10.*
-pod --version       # CocoaPods 1.15+
+node --version
+npm --version
+pod --version
 eas --version
 ```
 
-Then accept Xcode license prompts and verify simulators can launch:
+Then accept Xcode’s license and verify simulators exist:
 
 ```bash
 sudo xcodebuild -license accept
 xcrun simctl list devices | head
 ```
 
-**Troubleshooting:**
-- `pod` missing? Reinstall with `brew reinstall cocoapods` and run `pod repo update`.
-- `xcodebuild` complains about missing tools? Run `sudo xcode-select --switch /Applications/Xcode.app`.
+*Troubleshooting:*
+- `pod` missing? `brew reinstall cocoapods && pod repo update`
+- `xcodebuild` pointing at the wrong developer dir? `sudo xcode-select --switch /Applications/Xcode.app`
 
 ---
 
-## 3. Clone and bootstrap the project
+## 4. Clone and bootstrap the project
 
 ```bash
 git clone https://github.com/your-org/TunePlay2.git
@@ -93,106 +81,89 @@ npm ci
 npm run ios:bootstrap
 ```
 
-`npm run ios:bootstrap` now shells into `ios/` and runs `pod install`. The React Native CLI removed
-the legacy `--installPods` flag, so we install pods explicitly. If you need to reset the workspace
-entirely (say, after removing derived data), run:
+### Why `npm run ios:bootstrap` fails with `--installPods`
+
+React Native CLI **removed** the legacy `--installPods` flag in v0.71. Older instructions still floating around the internet suggest running:
+
+```bash
+react-native run-ios --installPods
+```
+
+That command now throws `error: unknown option '--installPods'`, which is exactly the failure you saw. Our `ios:bootstrap` script simply does the supported thing—change into the `ios/` directory and run `pod install` directly—so that we never rely on the deprecated flag.
+
+If you ever need to reset CocoaPods from scratch (for example, after deleting Derived Data), do this:
 
 ```bash
 rm -rf ios/Pods ios/Podfile.lock ios/build ios/TunePlayZeroTouch.xcworkspace
 npm run ios:bootstrap
 ```
 
-After pods install successfully you have two supported launch flows:
+### Launch options after bootstrapping
 
-- **Bare React Native flow (manual Metro control):**
+You now have two supported ways to run the app locally:
 
-  ```bash
-  npm run start                       # starts Metro (leave running)
-  npx react-native run-ios --no-packager
-  ```
-
-  If you prefer Metro to auto-start, omit `--no-packager` and let the CLI manage Metro for you.
-
-- **Expo Dev Client flow (recommended for Expo/EAS builds):**
-
-  ```bash
-  npx expo run:ios --device   # first time to generate the native dev client
-  npx expo start --dev-client # subsequent iterations
-  ```
-
-During dependency installation npm may print deprecation warnings originating from transitive Expo
-and React Native packages. These are expected and safe to ignore unless they cause the install to
-abort.
-
-**Troubleshooting:**
-- If `pod install` fails with `permission denied`, ensure your repo is not under `/Applications` or a
-  restricted directory. Move it to `~/Projects` and retry.
-- CocoaPods stuck resolving specs? Run `pod repo update` then rerun the bootstrap script.
-
----
-
-## 4. Configure Firebase
-
-Replace the example configuration with production credentials:
-
-1. Visit [https://console.firebase.google.com](https://console.firebase.google.com) → **TunePlay**.
-2. Select the iOS app tile matching the production bundle identifier (for example
-   `com.yourcompany.tuneplay`).
-3. Click the gear icon → **Project settings** → **General**.
-4. Download `GoogleService-Info.plist`.
-5. Replace the example file locally:
-
+1. **Bare React Native flow (manual Metro control)**
    ```bash
-   cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
-   # open ios/Firebase/GoogleService-Info.plist and paste the production payload
+   npm run start                        # keeps Metro running in a separate terminal
+   npx react-native run-ios --no-packager
+   ```
+   Omit `--no-packager` if you want the CLI to start Metro for you.
+
+2. **Expo dev client flow (recommended for EAS parity)**
+   ```bash
+   npx expo run:ios --device            # first time, builds the native dev client
+   npx expo start --dev-client          # subsequent iterations
    ```
 
-**Troubleshooting:** If the app crashes immediately after launch with Firebase errors, confirm the
-bundle identifier in the plist matches the archive’s bundle ID.
-
-After Firebase is configured, open `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy` and review the
-accessed API declarations. Update the reasons if your release includes new SDKs or data collection so
-App Store Connect's privacy questionnaires remain accurate.
+*Troubleshooting:*
+- `pod install` permission denied → move the repo somewhere writable like `~/Projects`
+- Specs stuck resolving → `pod repo update` then rerun `npm run ios:bootstrap`
 
 ---
 
-## 5. Register identifiers and provisioning profiles
+## 5. Configure Firebase
 
-1. Visit [https://developer.apple.com/account](https://developer.apple.com/account) → **Certificates, IDs & Profiles**.
-2. Under **Identifiers**, click **+ → App ID** and register the bundle identifier (e.g.
-   `com.yourcompany.tuneplay`). Enable required capabilities (Microphone, Background audio if used).
-3. Under **Certificates**, create an **App Store and Ad Hoc** distribution certificate. Generate the
-   CSR in Keychain Access (`Certificate Assistant → Request a Certificate From a Certificate
-   Authority…`), upload it, download the certificate, and double-click to install.
-4. Under **Profiles**, create an **App Store** profile bound to the App ID and distribution certificate.
-   Download the `.mobileprovision` file and open it to install.
+1. Open [https://console.firebase.google.com](https://console.firebase.google.com) → **TunePlay**.
+2. Choose the iOS app that matches the production bundle identifier (`com.yourcompany.tuneplay`).
+3. Download `GoogleService-Info.plist`.
+4. Replace the placeholder file:
+   ```bash
+   cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
+   # edit ios/Firebase/GoogleService-Info.plist with the downloaded payload
+   ```
+5. Review `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy` for accurate API usage disclosures.
 
-**Troubleshooting:**
-- Xcode reporting `No profiles found`? Delete `~/Library/MobileDevice/Provisioning Profiles/*` and
-  re-download from the developer portal.
-- Certificate already exists? Reuse it—multiple machines can export and import the same certificate +
-  private key via Keychain Access.
+*Troubleshooting:* Crash on launch with Firebase errors? Confirm the bundle ID in `GoogleService-Info.plist` matches the archive’s bundle identifier.
 
 ---
 
-## 6. Configure App Store Connect
+## 6. Register identifiers and provisioning profiles
 
-1. Sign in to [App Store Connect](https://appstoreconnect.apple.com) → **My Apps** → **+ → New App** if the record does not yet
-   exist.
-2. Choose platform **iOS**, set the app name, primary language, bundle ID, SKU, and access level.
-3. Complete metadata sections (**App Information**, **Pricing and Availability**, **App Privacy**,
-   **Privacy Policy URL**, **Content Rights**) using canonical text from `docs/store-metadata/` and
-   `docs/privacy-policy.md`.
-4. Upload up-to-date screenshots and promotional text. Save after each section.
+1. Go to [https://developer.apple.com/account](https://developer.apple.com/account) → **Certificates, IDs & Profiles**.
+2. Under **Identifiers**, register your bundle ID and enable required capabilities (Microphone, Background audio if applicable).
+3. Under **Certificates**, create an **App Store and Ad Hoc** distribution certificate. Generate the CSR via **Keychain Access → Certificate Assistant**.
+4. Under **Profiles**, create an **App Store** profile tied to the bundle ID and distribution certificate. Download the `.mobileprovision` file and double-click to install.
 
-**Troubleshooting:** If **Submit for Review** is disabled, verify all mandatory metadata (age rating,
-privacy, screenshots) is filled in for every locale.
+*Troubleshooting:*
+- Xcode says *No profiles found* → delete `~/Library/MobileDevice/Provisioning Profiles/*` and re-download.
+- Need the cert on another machine? Export it with the private key from Keychain Access and re-import.
 
 ---
 
-## 7. Pre-build verification
+## 7. Configure App Store Connect
 
-Run the standard health checks:
+1. Sign in to [App Store Connect](https://appstoreconnect.apple.com) → **My Apps**.
+2. Create the app record if it doesn’t exist yet (platform **iOS**, choose bundle ID, SKU, access level).
+3. Fill in metadata (**App Information**, **Pricing and Availability**, **App Privacy**, **Content Rights**).
+4. Upload updated screenshots and promo text based on `docs/store-metadata/` and `docs/privacy-policy.md`.
+
+*Troubleshooting:* **Submit for Review** disabled? Ensure the privacy questionnaire, age rating, pricing, and screenshots are complete for every locale.
+
+---
+
+## 8. Pre-build verification
+
+Run the standard checks from the repo root:
 
 ```bash
 npm run typecheck
@@ -200,42 +171,34 @@ npm run lint
 npm run format -- --check
 ```
 
-Audit `app.json` and privacy copy before building:
+Update metadata before building:
 
-- Increment `expo.version` and `expo.ios.buildNumber`.
-- Replace placeholder AdMob IDs under `expo.extra.ads.iosAppId` and
-  `expo.ios.infoPlist.GADApplicationIdentifier`.
-- Confirm `NSMicrophoneUsageDescription` and related localization strings match the disclosures in
-  App Store Connect.
+- Increment `expo.version` and `expo.ios.buildNumber` in `app.json`.
+- Replace placeholder AdMob IDs (`expo.extra.ads.iosAppId` and `expo.ios.infoPlist.GADApplicationIdentifier`).
+- Confirm `NSMicrophoneUsageDescription` text matches what you provided in App Store Connect.
 
-Then open the project in Xcode to ensure it builds locally:
+Open the workspace in Xcode and perform a clean build:
 
 ```bash
 open ios/TunePlayZeroTouch.xcworkspace
 ```
 
-From Xcode: select the **Any iOS Device (arm64)** scheme and run **Product → Build**.
+Inside Xcode select **Any iOS Device (arm64)** → **Product → Build**.
 
-When archiving locally, confirm the **Bundle React Native code and images** build phase generates
-`main.jsbundle`. The custom `AppDelegate` falls back to this asset when Metro is unavailable; missing
-bundles will cause production launches to stall on a blank screen.
+Check that the **Bundle React Native code and images** build phase produced `main.jsbundle`. The `AppDelegate` falls back to this file whenever Metro isn’t available; missing bundles leave the production app on a blank screen.
 
-**Scene lifecycle sanity check (iOS 13+)**
+**Scene lifecycle sanity check (iOS 13+):**
+- `UISceneDelegateClassName` must exist under `UIApplicationSceneManifest` in `Info.plist`.
+- `AppDelegate.application(_:configurationForConnecting:options:)` should return `SceneDelegate.self`.
+- On-device smoke test: launch, background, foreground, and verify audio capture continues.
 
-- Confirm `UISceneDelegateClassName` exists in `ios/TunePlayZeroTouch/Info.plist` under
-  `UIApplicationSceneManifest`.
-- In `AppDelegate.swift`, ensure `application(_:configurationForConnecting:options:)` returns a
-  configuration whose delegate is `SceneDelegate.self`.
-- Launch on a device, background, then foreground to confirm the app continues receiving audio.
-
-**Troubleshooting:**
-- Build fails with `Command PhaseScriptExecution failed with a nonzero exit code`: run `cd ios && pod
-  install --repo-update` then clean the build folder (`Shift+Cmd+K`).
-- Undefined symbols for architecture? Ensure you opened the `.xcworkspace`, not the `.xcodeproj`.
+*Troubleshooting:*
+- `Command PhaseScriptExecution failed` → `cd ios && pod install --repo-update`, then **Shift+Cmd+K** to clean.
+- Undefined symbols → make sure you opened the `.xcworkspace`, not `.xcodeproj`.
 
 ---
 
-## 8. Build with Expo EAS
+## 9. Build with Expo EAS
 
 ```bash
 eas login
@@ -243,91 +206,81 @@ eas whoami
 eas build --platform ios --profile ios
 ```
 
-- Verify `submit.ios.ascAppId` in `eas.json` matches the App Store Connect App ID.
-- When EAS requests credentials, allow it to manage automatically or upload the existing certificate
-  and provisioning profile. Always download copies of any credentials generated by Expo.
-- Track progress from [https://expo.dev/builds](https://expo.dev/builds) and note the build ID.
+- Confirm `submit.ios.ascAppId` in `eas.json` points at the App Store Connect App ID.
+- When prompted for credentials, either let Expo manage them or upload the existing certificate + profile. Always download backups of anything Expo creates.
+- Track progress at [https://expo.dev/builds](https://expo.dev/builds) and record the build ID in the release log.
 
-**Troubleshooting:**
-- `fastlane pilot` errors about two-factor auth? Use an App Store Connect API key or set
-  `EXPO_APPLE_APP_SPECIFIC_PASSWORD` in your environment.
-- Build fails because of caching? Retry with `eas build --platform ios --profile ios --clear-cache`.
-- Need to inspect logs? Run `eas build:inspect --id <BUILD_ID> --output download`.
+*Troubleshooting:*
+- Two-factor issues with `fastlane pilot` → use an App Store Connect API key or set `EXPO_APPLE_APP_SPECIFIC_PASSWORD`.
+- Suspect cache corruption → `eas build --platform ios --profile ios --clear-cache`.
+- Need verbose logs → `eas build:inspect --id <BUILD_ID> --output download`.
 
 ---
 
-## 9. Submit to App Store Connect
+## 10. Submit to App Store Connect
 
-### Using EAS Submit (preferred)
+### Preferred: EAS Submit
 
 ```bash
 eas submit --platform ios --profile ios
 ```
 
 Prerequisites:
+- Environment variables for either an App Store Connect API key or an app-specific password.
+- Matching `ascAppId` between `eas.json` and App Store Connect.
 
-- Configure environment variables (`EXPO_APPLE_APP_SPECIFIC_PASSWORD` or App Store Connect API key).
-- Ensure the `ascAppId` matches the App Store Connect record.
-
-Check status after submission:
+Check submission status:
 
 ```bash
 eas submit:list --platform ios --limit 1
 ```
 
-### Manual upload via Transporter or Xcode Organizer
+### Manual upload via Xcode Organizer or Transporter
 
-1. Open Xcode Organizer (**Window → Organizer → Archives**).
-2. Select the latest archive → click **Distribute App** → **App Store Connect** → **Upload**.
-3. Leave bitcode disabled; ensure **Include app symbols** is enabled.
-4. Proceed through the wizard and watch for validation warnings. Resolve any issues before uploading.
+1. Open **Xcode → Window → Organizer → Archives**.
+2. Select the latest archive → **Distribute App → App Store Connect → Upload**.
+3. Keep bitcode disabled; ensure **Include app symbols** is enabled.
+4. Complete the wizard and resolve any validation warnings.
 5. Alternatively, drag the `.ipa` into **Transporter** and click **Deliver**.
 
-**Troubleshooting:**
-- Upload fails with `ITMS-90161: Invalid Provisioning Profile`: regenerate the App Store profile and
-  rebuild. Ensure the archive uses the distribution provisioning profile.
-- `ERROR ITMS-90034: Missing or invalid signature`: open the archive in Organizer → **Reveal in Finder**
-  → open the `.xcarchive` → inspect `DistributionSummary.plist` to verify the signing identity.
+*Troubleshooting:*
+- `ITMS-90161: Invalid Provisioning Profile` → regenerate the App Store profile and rebuild.
+- `ITMS-90034: Missing or invalid signature` → open the `.xcarchive`, inspect `DistributionSummary.plist`, and confirm the signing identity.
 
 ---
 
-## 10. App review preparation
+## 11. App review preparation
 
-- Update localized screenshots, keywords, and promotional text in App Store Connect.
-- Verify `NSMicrophoneUsageDescription` in `ios/TunePlayZeroTouch/Info.plist` matches the review
-  wording.
-- Double-check privacy questionnaires and data collection disclosures for accuracy.
-- If running a TestFlight beta, add testers and collect feedback before submitting for review.
-
----
-
-## 11. Post-submission validation
-
-- Install the TestFlight or production build on physical devices and validate audio latency, tuning
-  accuracy, analytics, crash reporting, haptics, and the particle lock celebration. These behaviours
-  exercise the native `TunePlayAudio` module that ships with the archive.
-- Monitor App Store Connect → **Activity → App Store Versions** for processing status, crashes, or
-  rejection messages.
-- Export the submission log from Organizer (**View Logs → Export**) and attach it to the release notes.
+- Refresh localized screenshots, keywords, and promotional copy in App Store Connect.
+- Double-check `NSMicrophoneUsageDescription` in `Info.plist` matches the review text.
+- Review privacy questionnaires and data collection disclosures.
+- If using TestFlight, add testers and capture feedback before hitting **Submit for Review**.
 
 ---
 
-## 12. Troubleshooting & debugging guide
+## 12. Post-submission validation
+
+- Install the TestFlight or production build on physical hardware. Verify latency, pitch accuracy, analytics events, crash reporting, haptics, and the in-tune particle celebration—these exercise the native `TunePlayAudio` code that ships with the archive.
+- Monitor **App Store Connect → Activity → App Store Versions** for processing status, crashes, or rejection notes.
+- Export the submission log from Organizer (**View Logs → Export**) and attach it to your release documentation.
+
+---
+
+## 13. Troubleshooting matrix
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `eas build` fails with `xcodebuild exited with code 65` | Missing provisioning profile or expired certificate | Re-download the distribution certificate & profile, run `eas credentials -p ios`, and rerun with `--clear-cache`. |
-| Archive builds locally but EAS fails | Divergent CocoaPods state | Delete `ios/Pods`, rerun `npm run ios:bootstrap`, and rebuild. |
-| App rejected for missing privacy usage description | `Info.plist` missing usage string | Update `Info.plist`, increment build number, rebuild, and resubmit. |
-| Transporter upload stalls | Network or CDN issue | Retry using a wired connection or switch to Xcode Organizer upload. |
-| TestFlight build stuck in `Processing` | Missing compliance forms | Fill out **Export Compliance** and **Content Rights** in App Store Connect, then contact Apple if processing exceeds 24 hours. |
-| Audio engine silent only in TestFlight/production | `main.jsbundle` missing or `AVAudioSession` not configured | Confirm the bundle phase ran, ensure microphone permission is granted, and review device logs for `TunePlayAudio` errors. |
+| `eas build` exits 65 | Expired provisioning profile | Re-download the distribution profile, run `eas credentials -p ios`, rebuild with `--clear-cache`. |
+| Local archive succeeds but EAS fails | Divergent CocoaPods state | Delete `ios/Pods`, rerun `npm run ios:bootstrap`, rebuild. |
+| App rejected for missing privacy string | `Info.plist` missing usage description | Update `Info.plist`, bump build number, rebuild, resubmit. |
+| Transporter upload stalls | Network/CDN hiccup | Retry on wired network or upload from Xcode Organizer. |
+| TestFlight build stuck in Processing | Export compliance incomplete | Finish **Export Compliance** + **Content Rights** in App Store Connect; contact Apple if >24h. |
+| Production build launches to blank screen | `main.jsbundle` missing | Verify the bundle phase runs during archive and that Metro wasn’t required at runtime. |
 
-Additional debugging tips:
+Additional tips:
 
-- Clear Derived Data (`rm -rf ~/Library/Developer/Xcode/DerivedData/*`) if Xcode behaves strangely.
-- Use `xcrun notarytool history --apple-id <ID> --team-id <TEAM> --password <PASSWORD>` to confirm notarization status when using manual uploads.
-- For runtime crashes, capture device logs via **Console.app** or `idevicesyslog` and correlate with the build number deployed.
+- Clear Derived Data (`rm -rf ~/Library/Developer/Xcode/DerivedData/*`) if Xcode misbehaves.
+- Use `xcrun notarytool history --apple-id <ID> --team-id <TEAM> --password <PASSWORD>` to confirm notarization when manually uploading.
+- Capture device logs via **Console.app** or `idevicesyslog` to diagnose runtime crashes. Correlate every issue with the deployed build number.
 
-Record all incidents, their root cause, and remediation steps in the deployment log to continually
-improve release resilience.
+Document every incident, root cause, and remediation step so each release becomes easier than the last.
