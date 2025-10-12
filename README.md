@@ -37,12 +37,14 @@ cd TunePlay2
 # Install JavaScript dependencies with the pinned lockfile
 npm ci
 
-# Generate the native iOS workspace and install pods (first-time macOS setup)
+# Install native iOS dependencies (first-time macOS setup)
 npm run ios:bootstrap
 ```
 
-`npm run ios:bootstrap` runs the React Native CLI with `--installPods`. Afterwards you can open
-`ios/TunePlayZeroTouch.xcworkspace` directly in Xcode when you need to archive locally.
+`npm run ios:bootstrap` shells into `ios/` and runs `pod install` so the workspace is ready for
+archiving. Afterwards you can open `ios/TunePlayZeroTouch.xcworkspace` directly in Xcode when you
+need to archive locally. If you prefer to launch the simulator from the command line, use
+`npx react-native run-ios` after Metro is running (`npm run start`).
 
 ## Firebase configuration
 
