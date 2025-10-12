@@ -1,20 +1,13 @@
 #import "TunePlayAudioModule.h"
 
+#if __has_include(<React/RCTBridge+Private.h>)
 #import <React/RCTBridge+Private.h>
+#endif
 #import <React/RCTBridge.h>
 #import <React/RCTLog.h>
 #import <ReactCommon/RuntimeExecutor.h>
 
 #import "TunePlayAudioEngine.h"
-
-// Forward declare the runtimeExecutor selector when it is not exposed by the
-// public RCTBridge headers used by the current React Native version. This keeps
-// the build compatible with both legacy and newer bridge implementations while
-// still allowing the runtimeExecutor availability checks below to work at
-// runtime.
-@interface RCTBridge (TunePlayRuntimeExecutor)
-- (facebook::react::RuntimeExecutor)runtimeExecutor;
-@end
 
 #include <memory>
 #include <mutex>
@@ -89,12 +82,7 @@ RCT_EXPORT_MODULE()
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
   RCTBridge *bridge = self.bridge;
-  if (![bridge respondsToSelector:@selector(runtimeExecutor)]) {
-    RCTLogError(@"TunePlayAudioModule: bridge runtime executor is unavailable");
-    return @NO;
-  }
-
-  auto runtimeExecutor = [bridge runtimeExecutor];
+  facebook::react::RuntimeExecutor runtimeExecutor = RCTRuntimeExecutorFromBridge(bridge);
   if (!runtimeExecutor) {
     RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
