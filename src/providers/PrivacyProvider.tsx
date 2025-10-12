@@ -30,7 +30,10 @@ const applyPreferencePatch = (
   let changed = false;
   let working: PrivacyPreferences | undefined;
 
-  const apply = <K extends keyof PrivacyPreferences>(key: K, value: PrivacyPreferences[K] | undefined) => {
+  const apply = <K extends keyof PrivacyPreferences>(
+    key: K,
+    value: PrivacyPreferences[K] | undefined
+  ) => {
     if (value === undefined) {
       return;
     }
@@ -103,9 +106,7 @@ export const PrivacyProvider: React.FC<React.PropsWithChildren> = ({ children })
   }, []);
 
   const commitPreferences = useCallback(
-    async (
-      updater: (current: PrivacyPreferences) => PreferenceReducerResult
-    ) => {
+    async (updater: (current: PrivacyPreferences) => PreferenceReducerResult) => {
       let nextPreferences: PrivacyPreferences | null = null;
       let shouldPersist = false;
 

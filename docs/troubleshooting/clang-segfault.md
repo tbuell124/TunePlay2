@@ -23,7 +23,7 @@ grep -nE "clang.*failed|Segmentation fault|CompileC|CompileSwift" build.log | ta
 > Xcode automatically constrains the build to the matching architecture (arm64
 > on Apple Silicon hosts). Passing `-arch arm64` as well causes
 > `destination implies architecture, architecture must not also be
-> specified.` If you need a generic destination instead of a named device,
+specified.` If you need a generic destination instead of a named device,
 > swap the `-destination` line for
 > `-destination 'generic/platform=iOS Simulator'`, optionally adding
 > `,OS=<version>` to pin the runtime.
@@ -40,9 +40,9 @@ that context to decide whether the crash happened in Swift or C/C++ code.
    rm -rf ~/Library/Caches/com.apple.dt.Xcode/*
    ```
 2. Lower Debug optimisation in Xcode (Project → Build Settings):
-   * Swift Compiler – Code Generation → **Optimization Level (Debug)**: `-Onone`
-   * **Build Active Architecture Only (Debug)**: `Yes`
-   * Swift Compiler – Code Generation → **Swift Compilation Mode (Debug)**: `Incremental`
+   - Swift Compiler – Code Generation → **Optimization Level (Debug)**: `-Onone`
+   - **Build Active Architecture Only (Debug)**: `Yes`
+   - Swift Compiler – Code Generation → **Swift Compilation Mode (Debug)**: `Incremental`
 3. Rebuild. If the crash only reproduces for Release, temporarily use `-O` and
    disable Whole Module Optimisation.
 
@@ -56,13 +56,13 @@ that context to decide whether the crash happened in Swift or C/C++ code.
    cd ..
    ```
 2. Disable optimisation for the problematic file only:
-   * Xcode → TARGETS → Build Phases → Compile Sources.
-   * Double-click the **Compiler Flags** column for the crashing file.
-   * Add `-O0 -g` and rebuild.
+   - Xcode → TARGETS → Build Phases → Compile Sources.
+   - Double-click the **Compiler Flags** column for the crashing file.
+   - Add `-O0 -g` and rebuild.
 3. Apply safer defaults at the target level:
-   * **C++ Language Dialect**: `C++17` (or `GNU++17`).
-   * **C++ Standard Library**: `libc++`.
-   * Other C++ Flags (Debug): add `-fno-strict-aliasing` if template-heavy code.
+   - **C++ Language Dialect**: `C++17` (or `GNU++17`).
+   - **C++ Standard Library**: `libc++`.
+   - Other C++ Flags (Debug): add `-fno-strict-aliasing` if template-heavy code.
 4. Revert any aggressive optimisation flags (e.g. `-Ofast`, `-ffast-math`).
 
 ## 4. Reset caches and tooling automatically
@@ -86,16 +86,16 @@ After the script completes, reopen Xcode and rebuild.
 
 ## 5. Long-term hardening
 
-* Add `ios/Config/Debug.xcconfig` and `ios/Config/Release.xcconfig` with stable
+- Add `ios/Config/Debug.xcconfig` and `ios/Config/Release.xcconfig` with stable
   C++17/libc++ defaults and assign them under **Project → Info → Configurations**.
-* Prefer `-O` instead of `-Ofast` for Release builds.
-* Keep the per-file `-O0 -g` override in Xcode as a safety net for problematic
+- Prefer `-O` instead of `-Ofast` for Release builds.
+- Keep the per-file `-O0 -g` override in Xcode as a safety net for problematic
   sources.
 
 ## 6. If the crash persists
 
-* Copy the full `clang++` command from `build.log` and run it manually to
+- Copy the full `clang++` command from `build.log` and run it manually to
   isolate the failing template instantiation.
-* Comment out sections of the problematic file until the crash disappears, then
+- Comment out sections of the problematic file until the crash disappears, then
   apply a targeted `-O0` override or refactor the template code.
-* Share the reproduction with Apple if it turns out to be a compiler bug.
+- Share the reproduction with Apple if it turns out to be a compiler bug.

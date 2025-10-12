@@ -1,13 +1,7 @@
-import React, {useEffect, useMemo, useRef} from 'react';
-import {StyleProp, StyleSheet, ViewStyle} from 'react-native';
-import {
-  Canvas,
-  Skia,
-  TileMode,
-  useDrawCallback,
-  vec
-} from '@shopify/react-native-skia';
-import {HexColor, clamp, darken, lighten, mixColors} from '../../theme';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Canvas, Skia, TileMode, useDrawCallback, vec } from '@shopify/react-native-skia';
+import { HexColor, clamp, darken, lighten, mixColors } from '../../theme';
 
 type Particle = {
   x: number;
@@ -85,7 +79,7 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
     foreground.setAntiAlias(true);
     const background = Skia.Paint();
     background.setAntiAlias(true);
-    return {foreground, background};
+    return { foreground, background };
   }, []);
 
   const pendingBurstsRef = useRef(0);
@@ -106,7 +100,7 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
 
   const draw = useDrawCallback(
     (canvas: any, info: any) => {
-      const {width, height} = info.size;
+      const { width, height } = info.size;
       const delta = Math.min(info.deltaMs / 1000, 0.032);
       const offset = clamp(cents / 50, -1, 1);
       const shimmer = 0.015 + energy * 0.03;
@@ -156,18 +150,24 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
 
       let crystalliseProgress = 0;
       if (state.crystallising) {
-        crystalliseProgress = clamp((info.timestamp - state.crystalliseStart) / CRYSTALLISE_DURATION_MS, 0, 1);
+        crystalliseProgress = clamp(
+          (info.timestamp - state.crystalliseStart) / CRYSTALLISE_DURATION_MS,
+          0,
+          1
+        );
         if (crystalliseProgress >= 1) {
           state.crystallising = false;
           state.lastLockTimestamp = info.timestamp;
         }
       }
 
-      const cohesionStrength = state.crystallising ? 0.55 * (1 - crystalliseProgress) + 0.2 : 0.2 * energy;
+      const cohesionStrength = state.crystallising
+        ? 0.55 * (1 - crystalliseProgress) + 0.2
+        : 0.2 * energy;
       const radiusBoost = state.crystallising ? 1.4 - 0.6 * crystalliseProgress : 1 + energy * 0.6;
       const driftAttenuation = state.crystallising ? 0.4 : 1;
 
-      particlesRef.current.forEach(particle => {
+      particlesRef.current.forEach((particle) => {
         const direction = offset * 0.35;
         particle.vx += (direction - particle.vx) * 0.5 * delta;
         particle.vy += (-0.02 - particle.vy) * 0.25 * delta;
@@ -181,8 +181,10 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
           particle.vy += dy * cohesionStrength * delta;
         }
 
-        const sinDrift = Math.sin(info.timestamp / 600 + particle.drift) * shimmer * driftAttenuation;
-        const cosDrift = Math.cos(info.timestamp / 900 + particle.drift) * shimmer * driftAttenuation;
+        const sinDrift =
+          Math.sin(info.timestamp / 600 + particle.drift) * shimmer * driftAttenuation;
+        const cosDrift =
+          Math.cos(info.timestamp / 900 + particle.drift) * shimmer * driftAttenuation;
 
         particle.x += (particle.vx + sinDrift) * driftForce * delta;
         particle.y += (particle.vy + cosDrift) * driftForce * delta;
@@ -281,7 +283,10 @@ function drawConfetti(
     canvas.rotate(particle.spin);
     paint.setColor(particle.color);
     paint.setAlphaf(opacity);
-    canvas.drawRect(Skia.XYWHRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * 0.6), paint);
+    canvas.drawRect(
+      Skia.XYWHRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * 0.6),
+      paint
+    );
     canvas.restore();
   }
 }

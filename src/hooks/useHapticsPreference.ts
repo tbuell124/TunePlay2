@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEY = '@tuneplay/hapticsPreference/v1';
@@ -9,26 +9,26 @@ export type HapticsPreferenceState = {
 };
 
 export function useHapticsPreference() {
-  const [state, setState] = useState<HapticsPreferenceState>({status: 'loading', enabled: true});
+  const [state, setState] = useState<HapticsPreferenceState>({ status: 'loading', enabled: true });
 
   useEffect(() => {
     let isMounted = true;
 
     AsyncStorage.getItem(STORAGE_KEY)
-      .then(value => {
+      .then((value) => {
         if (!isMounted) {
           return;
         }
         if (value === null) {
-          setState({status: 'ready', enabled: true});
+          setState({ status: 'ready', enabled: true });
           return;
         }
-        setState({status: 'ready', enabled: value === 'true'});
+        setState({ status: 'ready', enabled: value === 'true' });
       })
-      .catch(error => {
+      .catch((error) => {
         console.warn('[haptics] Unable to load preference', error);
         if (isMounted) {
-          setState({status: 'ready', enabled: true});
+          setState({ status: 'ready', enabled: true });
         }
       });
 
@@ -38,7 +38,7 @@ export function useHapticsPreference() {
   }, []);
 
   const setEnabled = useCallback(async (enabled: boolean) => {
-    setState({status: 'ready', enabled});
+    setState({ status: 'ready', enabled });
     try {
       await AsyncStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false');
     } catch (error) {
@@ -46,5 +46,5 @@ export function useHapticsPreference() {
     }
   }, []);
 
-  return {state, setEnabled} as const;
+  return { state, setEnabled } as const;
 }

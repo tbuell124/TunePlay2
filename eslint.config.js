@@ -6,20 +6,20 @@ function createFallbackParser() {
         body: [],
         sourceType: 'module',
         range: [0, 0],
-        loc: {start: {line: 1, column: 0}, end: {line: 1, column: 0}},
+        loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
         tokens: [],
         comments: []
       };
     },
     parseForESLint() {
       const ast = this.parse();
-      return {ast, scopeManager: null, visitorKeys: {}, services: {}};
+      return { ast, scopeManager: null, visitorKeys: {}, services: {} };
     }
   };
 }
 
 function createFallbackPlugin(rules) {
-  return {rules};
+  return { rules };
 }
 
 function safeRequire(moduleName, fallbackFactory) {
@@ -37,13 +37,13 @@ const typescriptPlugin = safeRequire('@typescript-eslint/eslint-plugin', () =>
     'no-unused-vars': {
       meta: {
         type: 'problem',
-        docs: {description: 'stub no-unused-vars rule'},
+        docs: { description: 'stub no-unused-vars rule' },
         schema: [
           {
             type: 'object',
             properties: {
-              argsIgnorePattern: {type: 'string'},
-              varsIgnorePattern: {type: 'string'}
+              argsIgnorePattern: { type: 'string' },
+              varsIgnorePattern: { type: 'string' }
             },
             additionalProperties: true
           }
@@ -58,13 +58,13 @@ const typescriptPlugin = safeRequire('@typescript-eslint/eslint-plugin', () =>
 const reactHooksPlugin = safeRequire('eslint-plugin-react-hooks', () =>
   createFallbackPlugin({
     'rules-of-hooks': {
-      meta: {type: 'problem', docs: {description: 'stub rules-of-hooks'}, schema: []},
+      meta: { type: 'problem', docs: { description: 'stub rules-of-hooks' }, schema: [] },
       create() {
         return {};
       }
     },
     'exhaustive-deps': {
-      meta: {type: 'problem', docs: {description: 'stub exhaustive-deps'}, schema: []},
+      meta: { type: 'problem', docs: { description: 'stub exhaustive-deps' }, schema: [] },
       create() {
         return {};
       }
@@ -122,7 +122,7 @@ module.exports = [
       parserOptions: {
         ecmaVersion: 2020,
         sourceType: 'module',
-        ecmaFeatures: {jsx: true}
+        ecmaFeatures: { jsx: true }
       },
       globals: reactNativeGlobals
     },
@@ -133,7 +133,10 @@ module.exports = [
     rules: {
       'no-undef': 'error',
       'no-unused-vars': 'off',
-      '@typescript-eslint/no-unused-vars': ['error', {argsIgnorePattern: '^_', varsIgnorePattern: '^_'}],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+      ],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn'
     }
@@ -161,7 +164,7 @@ module.exports = [
     files: ['e2e/**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       sourceType: 'commonjs',
-      globals: {...nodeGlobals, ...jestGlobals}
+      globals: { ...nodeGlobals, ...jestGlobals }
     },
     rules: {
       'no-undef': 'error'

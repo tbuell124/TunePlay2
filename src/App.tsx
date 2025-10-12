@@ -1,8 +1,8 @@
 import React from 'react';
-import {SafeAreaView, StatusBar, StyleSheet} from 'react-native';
+import { SafeAreaView, StatusBar, StyleSheet } from 'react-native';
 import './i18n';
 import StartupFlow from './views/StartupFlow';
-import {palette} from './theme';
+import { palette } from './theme';
 
 const App: React.FC = () => {
   return (

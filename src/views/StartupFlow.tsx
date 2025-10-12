@@ -1,8 +1,8 @@
-import React, {useEffect, useState} from 'react';
-import {ActivityIndicator, StyleSheet, Text, View} from 'react-native';
-import {useTranslation} from 'react-i18next';
-import {useMicrophonePermission} from '../hooks/useMicrophonePermission';
-import {palette} from '../theme';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useMicrophonePermission } from '../hooks/useMicrophonePermission';
+import { palette } from '../theme';
 import TunePlayMark from '../components/TunePlayMark';
 
 const TunerScreen = React.lazy(() => import('./TunerScreen'));
@@ -10,9 +10,13 @@ const TunerScreen = React.lazy(() => import('./TunerScreen'));
 const SPLASH_MIN_DURATION_MS = 520;
 
 const StartupFlow: React.FC = () => {
-  const {t} = useTranslation();
-  const {status: micStatus, requesting, requestPermission, openSystemSettings} =
-    useMicrophonePermission();
+  const { t } = useTranslation();
+  const {
+    status: micStatus,
+    requesting,
+    requestPermission,
+    openSystemSettings
+  } = useMicrophonePermission();
   const [splashComplete, setSplashComplete] = useState(false);
   const [autoRequested, setAutoRequested] = useState(false);
 

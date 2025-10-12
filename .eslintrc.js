@@ -7,7 +7,10 @@ module.exports = {
     jest: true
   },
   rules: {
-    '@typescript-eslint/no-unused-vars': ['error', {argsIgnorePattern: '^_', varsIgnorePattern: '^_'}],
+    '@typescript-eslint/no-unused-vars': [
+      'error',
+      { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+    ],
     'react-hooks/exhaustive-deps': 'warn'
   }
 };

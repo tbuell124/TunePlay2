@@ -1,5 +1,5 @@
-import React, {useMemo} from 'react';
-import {StyleProp, ViewStyle} from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleProp, ViewStyle } from 'react-native';
 import {
   Canvas,
   Circle,
@@ -8,8 +8,8 @@ import {
   Skia,
   Text as SkiaText
 } from '@shopify/react-native-skia';
-import {HexColor, clamp, darken, lighten} from '../../theme';
-import {SliderLabels} from '../../hooks/useTunerState';
+import { HexColor, clamp, darken, lighten } from '../../theme';
+import { SliderLabels } from '../../hooks/useTunerState';
 
 const DEFAULT_WIDTH = 340;
 const HEIGHT = 92;
@@ -25,7 +25,14 @@ type MacroSliderProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const MacroSlider: React.FC<MacroSliderProps> = ({progress, labels, accent, textColour, width, style}) => {
+const MacroSlider: React.FC<MacroSliderProps> = ({
+  progress,
+  labels,
+  accent,
+  textColour,
+  width,
+  style
+}) => {
   const clampedProgress = clamp(progress, 0, 1);
   const availableWidth = Math.max(280, Math.min(width ?? DEFAULT_WIDTH, DEFAULT_WIDTH));
   const padding = Math.min(BASE_PADDING, availableWidth * 0.2);
@@ -42,9 +49,25 @@ const MacroSlider: React.FC<MacroSliderProps> = ({progress, labels, accent, text
   const gradientDark = darken(accent, 0.4);
 
   return (
-    <Canvas style={[{width: availableWidth, height: HEIGHT}, style]}>
-      <RoundedRect x={frameX} y={18} width={frameWidth} height={HEIGHT - 36} r={18} color="#0B111F" opacity={0.75} />
-      <RoundedRect x={padding} y={HEIGHT / 2 - TRACK_HEIGHT / 2} width={trackWidth} height={TRACK_HEIGHT} r={TRACK_HEIGHT / 2} color="#10192C" opacity={0.8} />
+    <Canvas style={[{ width: availableWidth, height: HEIGHT }, style]}>
+      <RoundedRect
+        x={frameX}
+        y={18}
+        width={frameWidth}
+        height={HEIGHT - 36}
+        r={18}
+        color="#0B111F"
+        opacity={0.75}
+      />
+      <RoundedRect
+        x={padding}
+        y={HEIGHT / 2 - TRACK_HEIGHT / 2}
+        width={trackWidth}
+        height={TRACK_HEIGHT}
+        r={TRACK_HEIGHT / 2}
+        color="#10192C"
+        opacity={0.8}
+      />
       <Rect
         x={padding}
         y={HEIGHT / 2 - TRACK_HEIGHT / 2}
@@ -56,7 +79,13 @@ const MacroSlider: React.FC<MacroSliderProps> = ({progress, labels, accent, text
       <Circle cx={indicatorX} cy={HEIGHT / 2} r={18} color={gradientDark} opacity={0.9} />
       <Circle cx={indicatorX} cy={HEIGHT / 2} r={10} color={gradientLight} opacity={0.95} />
 
-      <SkiaText text={labels.previous} x={padding} y={HEIGHT - 30} color={textColour} font={labelFont} />
+      <SkiaText
+        text={labels.previous}
+        x={padding}
+        y={HEIGHT - 30}
+        color={textColour}
+        font={labelFont}
+      />
       <SkiaText
         text={labels.current}
         x={computeCenterX(currentFont, labels.current, availableWidth)}

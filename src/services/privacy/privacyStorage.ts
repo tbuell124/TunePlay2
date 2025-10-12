@@ -1,9 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  PRIVACY_STORAGE_KEY,
-  defaultPrivacyPreferences,
-  type PrivacyPreferences
-} from './types';
+import { PRIVACY_STORAGE_KEY, defaultPrivacyPreferences, type PrivacyPreferences } from './types';
 
 /**
  * Loads stored privacy preferences from AsyncStorage. Returns the defaults when none exist

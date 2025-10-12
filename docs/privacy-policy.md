@@ -8,12 +8,12 @@ deliver ultra-low latency tuning. No raw audio is transmitted or stored outside 
 ## Data we collect
 
 - **Microphone signal (on-device only).** The native audio engine analyses frames in memory to
-determine pitch and loudness. Frames are discarded immediately after processing.
+  determine pitch and loudness. Frames are discarded immediately after processing.
 - **Advertising identifiers.** If you consent to personalised ads, Google Mobile Ads accesses the
-device advertising ID to serve appropriate campaigns. Without consent we request non-personalised ads
-only.
+  device advertising ID to serve appropriate campaigns. Without consent we request non-personalised ads
+  only.
 - **Diagnostics telemetry.** When analytics toggles are enabled, anonymised crash dumps and
-performance events are sent to Firebase Crashlytics and Analytics to help us improve stability.
+  performance events are sent to Firebase Crashlytics and Analytics to help us improve stability.
 
 ## How we use data
 
@@ -24,11 +24,11 @@ performance events are sent to Firebase Crashlytics and Analytics to help us imp
 ## Your choices
 
 - **Microphone access.** Revoke the microphone permission at any time from iOS Settings → TunePlay or
-Android Settings → Apps → TunePlay.
+  Android Settings → Apps → TunePlay.
 - **Ads and analytics.** Use the in-app Privacy controls to toggle personalised ads, analytics, and
-Crashlytics. Preferences persist in secure local storage.
+  Crashlytics. Preferences persist in secure local storage.
 - **Contact.** Email support@tuneplay.app for privacy questions or to request data deletion of any
-cloud telemetry associated with your identifiers.
+  cloud telemetry associated with your identifiers.
 
 ## Third-party services
 

@@ -15,7 +15,7 @@ const targetFile = path.join(
   'react-native-svg',
   'apple',
   'Elements',
-  'RNSVGSvgView.mm',
+  'RNSVGSvgView.mm'
 );
 
 function log(message) {

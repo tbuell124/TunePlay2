@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react';
+import { useEffect, useRef } from 'react';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 
 export type HapticsInput = {
@@ -124,7 +124,11 @@ export function useHaptics({
     if (absoluteCents <= APPROACH_THRESHOLD_CENTS && confidence >= APPROACH_CONFIDENCE) {
       const approachRatio = Math.min(
         1,
-        Math.max(0, (APPROACH_THRESHOLD_CENTS - absoluteCents) / (APPROACH_THRESHOLD_CENTS - NEAR_THRESHOLD_CENTS))
+        Math.max(
+          0,
+          (APPROACH_THRESHOLD_CENTS - absoluteCents) /
+            (APPROACH_THRESHOLD_CENTS - NEAR_THRESHOLD_CENTS)
+        )
       );
       const intervalRange = APPROACH_MAX_INTERVAL_MS - APPROACH_MIN_INTERVAL_MS;
       const dynamicInterval = APPROACH_MAX_INTERVAL_MS - intervalRange * approachRatio;

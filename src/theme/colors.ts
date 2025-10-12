@@ -53,8 +53,8 @@ export function mixColors(a: HexColor, b: HexColor, t: number): HexColor {
  * particle field backdrop.
  */
 export function negativeColor(hex: HexColor): HexColor {
-  const {r, g, b} = hexToRgb(hex);
-  return rgbToHex({r: 255 - r, g: 255 - g, b: 255 - b});
+  const { r, g, b } = hexToRgb(hex);
+  return rgbToHex({ r: 255 - r, g: 255 - g, b: 255 - b });
 }
 
 /**
@@ -63,7 +63,7 @@ export function negativeColor(hex: HexColor): HexColor {
 export function lighten(hex: HexColor, amount: number): HexColor {
   const hsl = rgbToHsl(hexToRgb(hex));
   const delta = clamp(amount, 0, 1);
-  return rgbToHex(hslToRgb({...hsl, l: clamp(hsl.l + (1 - hsl.l) * delta, 0, 1)}));
+  return rgbToHex(hslToRgb({ ...hsl, l: clamp(hsl.l + (1 - hsl.l) * delta, 0, 1) }));
 }
 
 /**
@@ -72,12 +72,12 @@ export function lighten(hex: HexColor, amount: number): HexColor {
 export function darken(hex: HexColor, amount: number): HexColor {
   const hsl = rgbToHsl(hexToRgb(hex));
   const delta = clamp(amount, 0, 1);
-  return rgbToHex(hslToRgb({...hsl, l: clamp(hsl.l * (1 - delta), 0, 1)}));
+  return rgbToHex(hslToRgb({ ...hsl, l: clamp(hsl.l * (1 - delta), 0, 1) }));
 }
 
-type Rgb = {r: number; g: number; b: number};
+type Rgb = { r: number; g: number; b: number };
 
-type Hsl = {h: number; s: number; l: number};
+type Hsl = { h: number; s: number; l: number };
 
 function hexToRgb(hex: HexColor): Rgb {
   const parsed = hex.replace('#', '');
@@ -89,12 +89,13 @@ function hexToRgb(hex: HexColor): Rgb {
   };
 }
 
-function rgbToHex({r, g, b}: Rgb): HexColor {
-  const componentToHex = (value: number) => clamp(Math.round(value), 0, 255).toString(16).padStart(2, '0');
+function rgbToHex({ r, g, b }: Rgb): HexColor {
+  const componentToHex = (value: number) =>
+    clamp(Math.round(value), 0, 255).toString(16).padStart(2, '0');
   return `#${componentToHex(r)}${componentToHex(g)}${componentToHex(b)}` as HexColor;
 }
 
-function rgbToHsl({r, g, b}: Rgb): Hsl {
+function rgbToHsl({ r, g, b }: Rgb): Hsl {
   const rNorm = r / 255;
   const gNorm = g / 255;
   const bNorm = b / 255;
@@ -121,17 +122,17 @@ function rgbToHsl({r, g, b}: Rgb): Hsl {
     h *= 60;
   }
 
-  return {h, s, l};
+  return { h, s, l };
 }
 
-function hslToRgb({h, s, l}: Hsl): Rgb {
+function hslToRgb({ h, s, l }: Hsl): Rgb {
   const hue = clamp(h, 0, 360) / 360;
   const sat = clamp(s, 0, 1);
   const light = clamp(l, 0, 1);
 
   if (sat === 0) {
     const value = light * 255;
-    return {r: value, g: value, b: value};
+    return { r: value, g: value, b: value };
   }
 
   const hueToRgb = (p: number, q: number, t: number) => {
@@ -151,5 +152,5 @@ function hslToRgb({h, s, l}: Hsl): Rgb {
   const g = hueToRgb(p, q, hue) * 255;
   const b = hueToRgb(p, q, hue - 1 / 3) * 255;
 
-  return {r, g, b};
+  return { r, g, b };
 }

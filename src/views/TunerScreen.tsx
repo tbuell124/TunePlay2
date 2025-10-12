@@ -1,11 +1,11 @@
-import React, {useCallback, useState} from 'react';
-import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
-import {useTranslation} from 'react-i18next';
-import {MacroSlider, MicroSlider, NoteLetter} from '../components/tuner';
-import {useTunerState} from '../hooks/useTunerState';
-import {palette} from '../theme';
-import {useHaptics} from '../hooks/useHaptics';
-import type {PermissionStatus} from '../hooks/useMicrophonePermission';
+import React, { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { MacroSlider, MicroSlider, NoteLetter } from '../components/tuner';
+import { useTunerState } from '../hooks/useTunerState';
+import { palette } from '../theme';
+import { useHaptics } from '../hooks/useHaptics';
+import type { PermissionStatus } from '../hooks/useMicrophonePermission';
 
 const ParticleField = React.lazy(() => import('../components/tuner/ParticleField'));
 
@@ -26,9 +26,9 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
   onRequestPermission,
   onOpenSettings
 }) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const state = useTunerState(listening);
-  const {width} = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const sliderWidth = Math.max(280, Math.min(width - 48, 340));
   const [confettiKey, setConfettiKey] = useState(0);
 
@@ -50,10 +50,12 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
       if (micStatus === 'blocked') {
         const outcome = onOpenSettings();
         if (outcome instanceof Promise) {
-          outcome.catch(error => console.warn('[mic] Unable to open system settings', error));
+          outcome.catch((error) => console.warn('[mic] Unable to open system settings', error));
         }
       } else {
-        onRequestPermission().catch(error => console.warn('[mic] Unable to request permission', error));
+        onRequestPermission().catch((error) =>
+          console.warn('[mic] Unable to request permission', error)
+        );
       }
     } catch (error) {
       console.warn('[mic] Unable to resolve microphone action', error);
@@ -61,15 +63,15 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
   }, [micStatus, onOpenSettings, onRequestPermission]);
 
   const handleLockAchieved = useCallback(() => {
-    setConfettiKey(previous => previous + 1);
+    setConfettiKey((previous) => previous + 1);
   }, []);
 
   const showPermissionOverlay = !listening;
   const actionLabel = requestingPermission
     ? t('startup.requesting')
     : micStatus === 'blocked'
-    ? t('startup.openSettings')
-    : t('tuner.enableMic');
+      ? t('startup.openSettings')
+      : t('tuner.enableMic');
 
   return (
     <View style={styles.container} testID="tuner-screen">

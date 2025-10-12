@@ -1,8 +1,8 @@
-import {useCallback, useMemo, useRef, useState} from 'react';
-import {NativeFrame} from '../services/audio/native';
-import {useNativeAudioEngine} from './useNativeAudioEngine';
-import {lighten, mixColors, negativeColor, palette, clamp, HexColor} from '../theme';
-import {extractNoteParts, midiToNoteName} from '../utilities/music';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { NativeFrame } from '../services/audio/native';
+import { useNativeAudioEngine } from './useNativeAudioEngine';
+import { lighten, mixColors, negativeColor, palette, clamp, HexColor } from '../theme';
+import { extractNoteParts, midiToNoteName } from '../utilities/music';
 
 export type SliderLabels = {
   previous: string;
@@ -39,7 +39,7 @@ const FAR_BAND_CENTS = 30;
 
 const INITIAL_STATE: TunerVisualState = {
   noteName: '--',
-  noteParts: {letter: '–', accidental: '', octave: ''},
+  noteParts: { letter: '–', accidental: '', octave: '' },
   cents: 0,
   microNormalized: 0,
   macroProgress: 0.5,
@@ -50,7 +50,7 @@ const INITIAL_STATE: TunerVisualState = {
   ringColor: palette.ring,
   negativeText: negativeColor(palette.far),
   energy: 0,
-  sliderLabels: {previous: '--', current: '--', next: '--'},
+  sliderLabels: { previous: '--', current: '--', next: '--' },
   levelDb: -120,
   isLocked: false,
   lockHoldMillis: 0
@@ -68,7 +68,7 @@ export function useTunerState(enabled = true) {
   const historyRef = useRef<NativeFrame[]>([]);
   const bandRef = useRef<ConfidenceBand>('far');
   const bandStreakRef = useRef(0);
-  const lockRef = useRef<LockTracking>({startedAt: null, holdMillis: 0});
+  const lockRef = useRef<LockTracking>({ startedAt: null, holdMillis: 0 });
 
   const colourForBand = useMemo(
     () =>
@@ -76,7 +76,7 @@ export function useTunerState(enabled = true) {
         locked: palette.locked,
         near: palette.near,
         far: palette.far
-      } satisfies Record<ConfidenceBand, HexColor>),
+      }) satisfies Record<ConfidenceBand, HexColor>,
     []
   );
 
@@ -95,7 +95,7 @@ export function useTunerState(enabled = true) {
       }
       const latest = history[history.length - 1];
 
-      setState(previous => {
+      setState((previous) => {
         const rmsDb = 20 * Math.log10(Math.max(latest.rms, 1e-7));
         const silent = rmsDb < SILENCE_THRESHOLD_DB || latest.confidence < 0.2;
 
@@ -119,12 +119,19 @@ export function useTunerState(enabled = true) {
         const band = resolveBand(absCents);
         if (band === bandRef.current) {
           bandStreakRef.current = Math.min(bandStreakRef.current + 1, 6);
-        } else if (bandStreakRef.current >= 2 || Math.abs(previous.cents - clampedCents) > HYSTERESIS_CENTS) {
+        } else if (
+          bandStreakRef.current >= 2 ||
+          Math.abs(previous.cents - clampedCents) > HYSTERESIS_CENTS
+        ) {
           bandRef.current = band;
           bandStreakRef.current = 0;
         }
 
-        const particleColor = blendTowards(previous.particleColor, colourForBand[bandRef.current], 0.18);
+        const particleColor = blendTowards(
+          previous.particleColor,
+          colourForBand[bandRef.current],
+          0.18
+        );
         const accentColor = mixColors(particleColor, lighten(particleColor, 0.25), 0.4);
         const negativeText = negativeColor(particleColor);
 

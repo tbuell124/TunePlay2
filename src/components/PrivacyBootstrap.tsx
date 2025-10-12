@@ -1,7 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { usePrivacy } from '../hooks/usePrivacy';
 import { initialiseMobileAds } from '../services/ads';
-import { logBootstrapEvent, setAnalyticsCollection, setCrashlyticsCollection } from '../services/firebase';
+import {
+  logBootstrapEvent,
+  setAnalyticsCollection,
+  setCrashlyticsCollection
+} from '../services/firebase';
 
 const PrivacyBootstrap: React.FC = () => {
   const { state, recordConsentStatus, setAdsPersonalizationOptIn } = usePrivacy();

@@ -73,11 +73,7 @@ const TunePlayMark: React.FC<TunePlayMarkProps> = ({ size = 200 }) => (
 
     {/* Focal lock glyph composed of layered polygons. */}
     <G transform="translate(100 98) rotate(-8)">
-      <Path
-        d="M0 -38 L18 -12 L8 12 L-8 12 L-18 -12 Z"
-        fill="#F0EBFF"
-        opacity="0.9"
-      />
+      <Path d="M0 -38 L18 -12 L8 12 L-8 12 L-18 -12 Z" fill="#F0EBFF" opacity="0.9" />
       <Path d="M0 -22 L10 -6 L4 6 L-4 6 L-10 -6 Z" fill="#725CFF" opacity="0.85" />
       <Circle cx="0" cy="0" r="6" fill="#0C0920" opacity="0.9" />
       <Circle cx="0" cy="0" r="2.6" fill="#71F8FF" opacity="0.95" />

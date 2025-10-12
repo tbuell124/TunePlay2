@@ -9,7 +9,10 @@ declare module '@shopify/react-native-skia' {
   export const Skia: any;
   export const TileMode: any;
   export const vec: any;
-  export function useDrawCallback(callback: (...args: any[]) => void, deps?: ReadonlyArray<unknown>): any;
+  export function useDrawCallback(
+    callback: (...args: any[]) => void,
+    deps?: ReadonlyArray<unknown>
+  ): any;
 }
 
 declare module 'react-native-svg' {

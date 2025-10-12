@@ -31,10 +31,15 @@ declare module 'react-native' {
     openSettings(): Promise<void>;
   };
 
-  export function useWindowDimensions(): {width: number; height: number; scale: number; fontScale: number};
+  export function useWindowDimensions(): {
+    width: number;
+    height: number;
+    scale: number;
+    fontScale: number;
+  };
 
   export const AppState: {
     currentState: string;
-    addEventListener(type: string, listener: (state: string) => void): {remove: () => void};
+    addEventListener(type: string, listener: (state: string) => void): { remove: () => void };
   };
 }

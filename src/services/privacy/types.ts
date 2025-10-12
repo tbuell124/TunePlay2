@@ -24,7 +24,9 @@ export type PrivacyRuntimeState = {
   preferences: PrivacyPreferences;
 };
 
-export type PrivacyUpdate = Partial<Omit<PrivacyPreferences, 'lastConsentStatus' | 'lastConsentUpdate'>>;
+export type PrivacyUpdate = Partial<
+  Omit<PrivacyPreferences, 'lastConsentStatus' | 'lastConsentUpdate'>
+>;
 
 export const PRIVACY_STORAGE_KEY = '@tuneplay/privacy/v1';
 

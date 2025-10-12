@@ -1,14 +1,14 @@
 const babel = require('@babel/core');
 const metroPreset = require('metro-react-native-babel-preset');
 
-function transform({src, filename, options = {}}) {
+function transform({ src, filename, options = {} }) {
   const babelConfig = {
     babelrc: false,
     configFile: false,
     presets: [metroPreset],
     sourceMaps: options.sourceMaps !== false,
     inputSourceMap: options.sourceMap ?? options.inputSourceMap,
-    filename,
+    filename
   };
 
   const result = babel.transformSync(src, babelConfig);
@@ -17,7 +17,7 @@ function transform({src, filename, options = {}}) {
     ast: result.ast,
     code: result.code,
     map: result.map ?? null,
-    filename,
+    filename
   };
 }
 

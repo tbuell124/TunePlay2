@@ -8,6 +8,7 @@ artwork so store collateral can be generated during release preparation.
 ## Prerequisites
 
 ### Common tooling
+
 - **Node.js 20.x** and **npm 10.x** (the project enforces these versions via the `engines` field).
 - **Expo CLI** (`npm install --global expo-cli`) for local development workflows.
 - **EAS CLI** (`npm install --global eas-cli`) for managed builds, submissions, and credentials management. See Expo's [Create your first build](https://docs.expo.dev/build/setup/) guide for a walkthrough.
@@ -16,11 +17,13 @@ artwork so store collateral can be generated during release preparation.
   config files are not committed; see [Firebase configuration](#firebase-configuration).
 
 ### macOS requirements for iOS builds
+
 - macOS 13 Ventura or later with **Xcode 16.x** and the associated command-line tools installed (`xcode-select --install`).
 - **CocoaPods** (install with `brew install cocoapods`).
 - An active **Apple Developer Program** membership and App Store Connect access. Apple's enrollment requirements are summarized in the Flutter deployment guide's [Apple Developer Program section](https://docs.flutter.dev/deployment/ios#apple-developer-program).
 
 ### Android build requirements
+
 - Android builds can be produced from **macOS, Windows, or Linux** workstations.
 - Install **Android Studio Iguana (2024.2)** or newer with Android SDK Platform 34 and Build Tools 34.0.0.
 - Install **JDK 17**. On macOS install via `brew install openjdk@17`; on Windows use Temurin 17 from [Adoptium](https://adoptium.net/).
@@ -100,15 +103,15 @@ documented flow keeps changes consistent and protects the <10 ms latency budget.
 ### Debugging on physical iOS devices
 
 When running from Xcode on device, Metro must be reachable on your development machine's LAN IP.
-Set the following environment variables on the *Run → Arguments → Environment Variables* screen in
+Set the following environment variables on the _Run → Arguments → Environment Variables_ screen in
 Xcode when launching the **TunePlayZeroTouch** scheme:
 
-| Variable | Value | Purpose |
-| --- | --- | --- |
-| `TUNEPLAY_USE_METRO` | `1` | Forces the native host to prefer Metro over the packaged bundle. |
-| `METRO_HOST` | e.g. `192.168.1.224` | LAN IP of the Mac running Metro. |
-| `METRO_PORT` *(optional)* | e.g. `8081` | Override if Metro runs on a non-default port. |
-| `METRO_URL` *(optional)* | e.g. `http://192.168.1.224:8081` | Full URL if you need to provide a custom scheme/port in one value. |
+| Variable                  | Value                            | Purpose                                                            |
+| ------------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| `TUNEPLAY_USE_METRO`      | `1`                              | Forces the native host to prefer Metro over the packaged bundle.   |
+| `METRO_HOST`              | e.g. `192.168.1.224`             | LAN IP of the Mac running Metro.                                   |
+| `METRO_PORT` _(optional)_ | e.g. `8081`                      | Override if Metro runs on a non-default port.                      |
+| `METRO_URL` _(optional)_  | e.g. `http://192.168.1.224:8081` | Full URL if you need to provide a custom scheme/port in one value. |
 
 `METRO_URL` takes precedence when supplied; otherwise `METRO_HOST` and the optional `METRO_PORT`
 are combined. IPv6 literals are supported using the `[::1]` syntax. Ensure Metro is started with a
@@ -226,11 +229,11 @@ submission is configured in `eas.json`, Expo can forward builds directly to the 
 
 If you must build locally instead of using EAS:
 
-- **Android**: open the `android/` directory in Android Studio, select *Build → Generate Signed
-  Bundle / APK*, choose **Android App Bundle**, and provide your release keystore credentials. The
+- **Android**: open the `android/` directory in Android Studio, select _Build → Generate Signed
+  Bundle / APK_, choose **Android App Bundle**, and provide your release keystore credentials. The
   output lives at `android/app/build/outputs/bundle/release/`.
-- **iOS**: open `ios/TunePlayZeroTouch.xcworkspace` in Xcode, set the scheme to *Any iOS Device
-  (arm64)*, and archive via *Product → Archive*. Use the Organizer to upload the build to App Store
+- **iOS**: open `ios/TunePlayZeroTouch.xcworkspace` in Xcode, set the scheme to _Any iOS Device
+  (arm64)_, and archive via _Product → Archive_. Use the Organizer to upload the build to App Store
   Connect.
 
 ## Store submission checklist

@@ -1,5 +1,5 @@
-import {useEffect, useRef} from 'react';
-import {AppState} from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import {
   configureEngine,
   ensureNativeAudioBindings,
@@ -76,7 +76,7 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
               encounteredNativeFailure = false;
               tick();
             })
-            .catch(error => {
+            .catch((error) => {
               console.error('[audio] Failed to resume native audio engine', error);
             });
         }
@@ -97,7 +97,7 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
       .then(() => {
         tick();
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('[audio] Failed to start native audio engine', error);
       });
 

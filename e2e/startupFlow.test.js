@@ -1,4 +1,4 @@
-const {device, expect, element, by, waitFor} = require('detox');
+const { device, expect, element, by, waitFor } = require('detox');
 
 describe('Startup flow', () => {
   beforeAll(async () => {
@@ -13,7 +13,7 @@ describe('Startup flow', () => {
     await device.launchApp({
       newInstance: true,
       delete: true,
-      permissions: {microphone: 'deny'}
+      permissions: { microphone: 'deny' }
     });
 
     await waitFor(element(by.id('startup-permission')))
@@ -26,7 +26,7 @@ describe('Startup flow', () => {
     await device.launchApp({
       newInstance: true,
       delete: true,
-      permissions: {microphone: 'YES'}
+      permissions: { microphone: 'YES' }
     });
 
     await waitFor(element(by.id('tuner-screen')))

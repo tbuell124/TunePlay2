@@ -24,7 +24,7 @@ const androidManifestPath = path.join(
   'app',
   'src',
   'main',
-  'AndroidManifest.xml',
+  'AndroidManifest.xml'
 );
 const androidBuildGradlePath = path.join(androidSourceDir, 'build.gradle');
 
@@ -47,21 +47,21 @@ const config = {
         xcodeProject: {
           name: `${iosProjectName}.xcodeproj`,
           path: existingOrNull(iosProjectPath),
-          isWorkspace: false,
+          isWorkspace: false
         },
-        podfile: existingOrNull(iosPodfilePath),
+        podfile: existingOrNull(iosPodfilePath)
       },
-      dependencyConfig: {},
+      dependencyConfig: {}
     },
     android: {
       npmPackageName: null,
       projectConfig: {
         sourceDir: existingOrNull(androidSourceDir),
         manifestPath: existingOrNull(androidManifestPath),
-        buildGradlePath: existingOrNull(androidBuildGradlePath),
+        buildGradlePath: existingOrNull(androidBuildGradlePath)
       },
-      dependencyConfig: {},
-    },
+      dependencyConfig: {}
+    }
   },
   project: {
     ios: {
@@ -70,15 +70,15 @@ const config = {
       xcodeProject: {
         name: `${iosProjectName}.xcodeproj`,
         path: existingOrNull(iosProjectPath),
-        isWorkspace: false,
-      },
+        isWorkspace: false
+      }
     },
     android: {
       sourceDir: existingOrNull(androidSourceDir),
       manifestPath: existingOrNull(androidManifestPath),
-      buildGradlePath: existingOrNull(androidBuildGradlePath),
-    },
-  },
+      buildGradlePath: existingOrNull(androidBuildGradlePath)
+    }
+  }
 };
 
 process.stdout.write(JSON.stringify(config));

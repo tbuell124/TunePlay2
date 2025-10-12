@@ -1,4 +1,4 @@
-import {NativeModules} from 'react-native';
+import { NativeModules } from 'react-native';
 
 const LINKING_ERROR =
   "The native module 'TunePlayAudioModule' is not linked. Ensure you have run 'pod install' and rebuilt the app.";
@@ -85,7 +85,8 @@ function resolveHostObject(): HostObject {
       isInstalled = true;
     }
 
-    const host = (globalThis as unknown as {__tunePlayAudio?: Record<string, unknown>}).__tunePlayAudio;
+    const host = (globalThis as unknown as { __tunePlayAudio?: Record<string, unknown> })
+      .__tunePlayAudio;
     if (!host) {
       throw new Error('TunePlayAudio host object is unavailable');
     }
@@ -176,4 +177,3 @@ export function configureEngine(configuration: {
     recordHostFailure(normaliseError(error));
   }
 }
-

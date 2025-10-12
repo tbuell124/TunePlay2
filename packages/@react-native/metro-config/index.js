@@ -13,19 +13,19 @@ function markLoaded() {
 }
 
 function applyReactNativeDefaults(config) {
-  const output = {...config};
+  const output = { ...config };
   output.transformer = {
     ...(config.transformer ?? {}),
     // Ensure Flow and TypeScript syntax are transpiled the same way the
     // official React Native Metro config would handle them.
-    babelTransformerPath: require.resolve('metro-react-native-babel-transformer'),
+    babelTransformerPath: require.resolve('metro-react-native-babel-transformer')
   };
   output.resolver = {
     ...(config.resolver ?? {}),
     assetExts: Array.from(new Set([...(config.resolver?.assetExts ?? [])])),
     sourceExts: Array.from(
-      new Set([...(config.resolver?.sourceExts ?? []), 'cjs', 'mjs', 'ts', 'tsx']),
-    ),
+      new Set([...(config.resolver?.sourceExts ?? []), 'cjs', 'mjs', 'ts', 'tsx'])
+    )
   };
   output.watchFolders = config.watchFolders ?? [];
   return output;
@@ -60,5 +60,5 @@ module.exports = {
   getDefaultConfig,
   setFrameworkDefaults,
   loadConfig,
-  resolveConfig,
+  resolveConfig
 };

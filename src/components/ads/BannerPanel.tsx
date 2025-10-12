@@ -1,8 +1,8 @@
 import React from 'react';
-import {Platform, Pressable, StyleSheet, Text, View} from 'react-native';
-import {BannerAd, BannerAdSize} from 'react-native-google-mobile-ads';
-import {AdMobTestIds} from '../../services/ads';
-import {palette, negativeColor} from '../../theme';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
+import { AdMobTestIds } from '../../services/ads';
+import { palette, negativeColor } from '../../theme';
 
 type BannerPlacement = 'loading' | 'settings' | 'minimal';
 
@@ -42,7 +42,7 @@ const BannerPanelComponent: React.FC<BannerPanelProps> = ({
         <BannerAd
           unitId={unitId}
           size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-          requestOptions={{requestNonPersonalizedAdsOnly}}
+          requestOptions={{ requestNonPersonalizedAdsOnly }}
         />
       </View>
     );
@@ -51,12 +51,17 @@ const BannerPanelComponent: React.FC<BannerPanelProps> = ({
   const dismissible = placement === 'loading' && typeof onDismiss === 'function';
 
   return (
-    <View style={[styles.container, placement === 'settings' ? styles.settingsContainer : styles.loadingContainer]}>
+    <View
+      style={[
+        styles.container,
+        placement === 'settings' ? styles.settingsContainer : styles.loadingContainer
+      ]}
+    >
       <View style={styles.row}>
         <BannerAd
           unitId={unitId}
           size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-          requestOptions={{requestNonPersonalizedAdsOnly}}
+          requestOptions={{ requestNonPersonalizedAdsOnly }}
         />
         {dismissible ? (
           <Pressable onPress={onDismiss} accessibilityRole="button" style={styles.dismissButton}>

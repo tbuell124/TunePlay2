@@ -1,15 +1,9 @@
-import React, {useMemo} from 'react';
-import {StyleProp, StyleSheet, View, ViewStyle} from 'react-native';
-import {useTranslation} from 'react-i18next';
-import {
-  Canvas,
-  Circle,
-  Group,
-  Skia,
-  Text as SkiaText
-} from '@shopify/react-native-skia';
-import {HexColor, lighten} from '../../theme';
-import {extractNoteParts} from '../../utilities/music';
+import React, { useMemo } from 'react';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Canvas, Circle, Group, Skia, Text as SkiaText } from '@shopify/react-native-skia';
+import { HexColor, lighten } from '../../theme';
+import { extractNoteParts } from '../../utilities/music';
 import ProgressRing from './ProgressRing';
 
 type NoteLetterProps = {
@@ -43,7 +37,7 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
   onLockAchieved,
   style
 }) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const typeface = useMemo(() => Skia.Typeface.MakeDefault(), []);
   const letterFont = useMemo(() => Skia.Font(typeface, 156), [typeface]);
   const accidentalFont = useMemo(() => Skia.Font(typeface, 60), [typeface]);
@@ -100,13 +94,13 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
       return t('tuner.accessibility.noteUnknown');
     }
     if (locked || centsMagnitude < 0.5) {
-      return t('tuner.accessibility.locked', {note: accessibleNote});
+      return t('tuner.accessibility.locked', { note: accessibleNote });
     }
     if (cents >= 0.5) {
-      return t('tuner.accessibility.sharp', {note: accessibleNote, cents: formattedCents});
+      return t('tuner.accessibility.sharp', { note: accessibleNote, cents: formattedCents });
     }
     if (cents <= -0.5) {
-      return t('tuner.accessibility.flat', {note: accessibleNote, cents: formattedCents});
+      return t('tuner.accessibility.flat', { note: accessibleNote, cents: formattedCents });
     }
     return t('tuner.accessibility.noteUnknown');
   }, [accessibleNote, cents, centsMagnitude, formattedCents, isSilent, locked, t]);
@@ -133,7 +127,7 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
         trackColour={ringColour}
         strokeWidth={ringStroke}
         size={RING_SIZE}
-        style={[styles.progressRing, {left: ringOffsetX, top: ringOffsetY}]}
+        style={[styles.progressRing, { left: ringOffsetX, top: ringOffsetY }]}
         onLockAchieved={onLockAchieved}
       />
       <Canvas style={styles.canvas}>
@@ -145,43 +139,43 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
             color={lighten(colour, 0.15)}
             opacity={0.08 + glow * 0.12}
           />
-        {letterFont && (
-          <SkiaText
-            text={displayLetter}
-            x={computeCenteredX(letterFont, displayLetter, 0)}
-            y={140}
-            color={negativeText}
-            font={letterFont}
-          />
-        )}
-        {accident ? (
-          <SkiaText
-            text={accident}
-            x={computeAccidentalX(letterFont, accidentalFont, displayLetter)}
-            y={110}
-            color={negativeText}
-            font={accidentalFont}
-          />
-        ) : null}
-        {octave ? (
-          <SkiaText
-            text={octave}
-            x={computeOctaveX(letterFont, accidentalFont, octaveFont, displayLetter, accident)}
-            y={150}
-            color={lighten(negativeText, 0.2)}
-            font={octaveFont}
-          />
-        ) : null}
-        {captionFont && (
-          <SkiaText
-            text={centsLabel}
-            x={computeCaptionX(captionFont, centsLabel)}
-            y={220}
-            color={lighten(negativeText, 0.25)}
-            font={captionFont}
-          />
-        )}
-      </Group>
+          {letterFont && (
+            <SkiaText
+              text={displayLetter}
+              x={computeCenteredX(letterFont, displayLetter, 0)}
+              y={140}
+              color={negativeText}
+              font={letterFont}
+            />
+          )}
+          {accident ? (
+            <SkiaText
+              text={accident}
+              x={computeAccidentalX(letterFont, accidentalFont, displayLetter)}
+              y={110}
+              color={negativeText}
+              font={accidentalFont}
+            />
+          ) : null}
+          {octave ? (
+            <SkiaText
+              text={octave}
+              x={computeOctaveX(letterFont, accidentalFont, octaveFont, displayLetter, accident)}
+              y={150}
+              color={lighten(negativeText, 0.2)}
+              font={octaveFont}
+            />
+          ) : null}
+          {captionFont && (
+            <SkiaText
+              text={centsLabel}
+              x={computeCaptionX(captionFont, centsLabel)}
+              y={220}
+              color={lighten(negativeText, 0.25)}
+              font={captionFont}
+            />
+          )}
+        </Group>
       </Canvas>
     </View>
   );

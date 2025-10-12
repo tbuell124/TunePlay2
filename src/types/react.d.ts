@@ -1,7 +1,7 @@
 declare namespace React {
   type ReactNode = any;
   type ReactElement = any;
-  type PropsWithChildren<P = {}> = P & {children?: ReactNode};
+  type PropsWithChildren<P = {}> = P & { children?: ReactNode };
   interface FunctionComponent<P = {}> {
     (props: PropsWithChildren<P>): ReactElement | null;
   }
@@ -20,8 +20,8 @@ declare namespace React {
     children?: ReactNode;
   }
   interface Context<T> {
-    Provider: FC<{value: T}>;
-    Consumer: FC<{children: (value: T) => ReactNode}>;
+    Provider: FC<{ value: T }>;
+    Consumer: FC<{ children: (value: T) => ReactNode }>;
   }
   function createContext<T>(defaultValue: T): Context<T>;
   function useContext<T>(context: Context<T>): T;
@@ -29,10 +29,13 @@ declare namespace React {
   function useEffect(effect: () => void | (() => void), deps?: ReadonlyArray<any>): void;
   function useLayoutEffect(effect: () => void | (() => void), deps?: ReadonlyArray<any>): void;
   function useMemo<T>(factory: () => T, deps?: ReadonlyArray<any>): T;
-  function useCallback<T extends (...args: any[]) => any>(callback: T, deps?: ReadonlyArray<any>): T;
+  function useCallback<T extends (...args: any[]) => any>(
+    callback: T,
+    deps?: ReadonlyArray<any>
+  ): T;
   function useRef<T>(initialValue: T): MutableRefObject<T>;
   function useRef<T>(initialValue: T | null): RefObject<T>;
-  function lazy<T extends ComponentType<any>>(factory: () => Promise<{default: T}>): T;
+  function lazy<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>): T;
   const Fragment: unique symbol;
   const Suspense: FC<SuspenseProps>;
 }

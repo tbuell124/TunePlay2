@@ -28,7 +28,7 @@ Make sure the following are in place before you start:
 - ✅ App Store Connect API key (`.p8`), key ID, and issuer ID if you plan to automate submission with EAS.
 - ✅ Access to the production Firebase project for analytics/crash reporting.
 
-*Troubleshooting:* If you cannot see certificates or apps, have an Admin assign you the **Account Holder** or **Admin** role inside **Users and Access**.
+_Troubleshooting:_ If you cannot see certificates or apps, have an Admin assign you the **Account Holder** or **Admin** role inside **Users and Access**.
 
 ---
 
@@ -36,15 +36,15 @@ Make sure the following are in place before you start:
 
 Use macOS Ventura (13) or newer. Run these commands in **Terminal**:
 
-| Tool | Version / Notes |
-| --- | --- |
-| macOS | 13 Ventura or later |
-| Xcode | 16.x from the Mac App Store |
-| Command line tools | `xcode-select --install` |
-| Homebrew | Optional but recommended |
-| Node.js | 20.x (ships with npm 10.x) |
-| CocoaPods | 1.15+ (`brew install cocoapods`) |
-| Expo CLI | `npm install --global eas-cli` |
+| Tool               | Version / Notes                  |
+| ------------------ | -------------------------------- |
+| macOS              | 13 Ventura or later              |
+| Xcode              | 16.x from the Mac App Store      |
+| Command line tools | `xcode-select --install`         |
+| Homebrew           | Optional but recommended         |
+| Node.js            | 20.x (ships with npm 10.x)       |
+| CocoaPods          | 1.15+ (`brew install cocoapods`) |
+| Expo CLI           | `npm install --global eas-cli`   |
 
 Validate the installs:
 
@@ -66,7 +66,8 @@ sudo xcodebuild -license accept
 xcrun simctl list devices | head
 ```
 
-*Troubleshooting:*
+_Troubleshooting:_
+
 - `pod` missing? `brew reinstall cocoapods && pod repo update`
 - `xcodebuild` pointing at the wrong developer dir? `sudo xcode-select --switch /Applications/Xcode.app`
 
@@ -103,10 +104,12 @@ npm run ios:bootstrap
 You now have two supported ways to run the app locally:
 
 1. **Bare React Native flow (manual Metro control)**
+
    ```bash
    npm run start                        # keeps Metro running in a separate terminal
    npx react-native run-ios --no-packager
    ```
+
    Omit `--no-packager` if you want the CLI to start Metro for you.
 
 2. **Expo dev client flow (recommended for EAS parity)**
@@ -115,7 +118,8 @@ You now have two supported ways to run the app locally:
    npx expo start --dev-client          # subsequent iterations
    ```
 
-*Troubleshooting:*
+_Troubleshooting:_
+
 - `pod install` permission denied → move the repo somewhere writable like `~/Projects`
 - Specs stuck resolving → `pod repo update` then rerun `npm run ios:bootstrap`
 
@@ -133,7 +137,7 @@ You now have two supported ways to run the app locally:
    ```
 5. Review `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy` for accurate API usage disclosures.
 
-*Troubleshooting:* Crash on launch with Firebase errors? Confirm the bundle ID in `GoogleService-Info.plist` matches the archive’s bundle identifier.
+_Troubleshooting:_ Crash on launch with Firebase errors? Confirm the bundle ID in `GoogleService-Info.plist` matches the archive’s bundle identifier.
 
 ---
 
@@ -144,8 +148,9 @@ You now have two supported ways to run the app locally:
 3. Under **Certificates**, create an **App Store and Ad Hoc** distribution certificate. Generate the CSR via **Keychain Access → Certificate Assistant**.
 4. Under **Profiles**, create an **App Store** profile tied to the bundle ID and distribution certificate. Download the `.mobileprovision` file and double-click to install.
 
-*Troubleshooting:*
-- Xcode says *No profiles found* → delete `~/Library/MobileDevice/Provisioning Profiles/*` and re-download.
+_Troubleshooting:_
+
+- Xcode says _No profiles found_ → delete `~/Library/MobileDevice/Provisioning Profiles/*` and re-download.
 - Need the cert on another machine? Export it with the private key from Keychain Access and re-import.
 
 ---
@@ -157,7 +162,7 @@ You now have two supported ways to run the app locally:
 3. Fill in metadata (**App Information**, **Pricing and Availability**, **App Privacy**, **Content Rights**).
 4. Upload updated screenshots and promo text based on `docs/store-metadata/` and `docs/privacy-policy.md`.
 
-*Troubleshooting:* **Submit for Review** disabled? Ensure the privacy questionnaire, age rating, pricing, and screenshots are complete for every locale.
+_Troubleshooting:_ **Submit for Review** disabled? Ensure the privacy questionnaire, age rating, pricing, and screenshots are complete for every locale.
 
 ---
 
@@ -188,11 +193,13 @@ Inside Xcode select **Any iOS Device (arm64)** → **Product → Build**.
 Check that the **Bundle React Native code and images** build phase produced `main.jsbundle`. The `AppDelegate` falls back to this file whenever Metro isn’t available; missing bundles leave the production app on a blank screen.
 
 **Scene lifecycle sanity check (iOS 13+):**
+
 - `UISceneDelegateClassName` must exist under `UIApplicationSceneManifest` in `Info.plist`.
 - `AppDelegate.application(_:configurationForConnecting:options:)` should return `SceneDelegate.self`.
 - On-device smoke test: launch, background, foreground, and verify audio capture continues.
 
-*Troubleshooting:*
+_Troubleshooting:_
+
 - `Command PhaseScriptExecution failed` → `cd ios && pod install --repo-update`, then **Shift+Cmd+K** to clean.
 - Undefined symbols → make sure you opened the `.xcworkspace`, not `.xcodeproj`.
 
@@ -210,7 +217,8 @@ eas build --platform ios --profile ios
 - When prompted for credentials, either let Expo manage them or upload the existing certificate + profile. Always download backups of anything Expo creates.
 - Track progress at [https://expo.dev/builds](https://expo.dev/builds) and record the build ID in the release log.
 
-*Troubleshooting:*
+_Troubleshooting:_
+
 - Two-factor issues with `fastlane pilot` → use an App Store Connect API key or set `EXPO_APPLE_APP_SPECIFIC_PASSWORD`.
 - Suspect cache corruption → `eas build --platform ios --profile ios --clear-cache`.
 - Need verbose logs → `eas build:inspect --id <BUILD_ID> --output download`.
@@ -226,6 +234,7 @@ eas submit --platform ios --profile ios
 ```
 
 Prerequisites:
+
 - Environment variables for either an App Store Connect API key or an app-specific password.
 - Matching `ascAppId` between `eas.json` and App Store Connect.
 
@@ -243,7 +252,8 @@ eas submit:list --platform ios --limit 1
 4. Complete the wizard and resolve any validation warnings.
 5. Alternatively, drag the `.ipa` into **Transporter** and click **Deliver**.
 
-*Troubleshooting:*
+_Troubleshooting:_
+
 - `ITMS-90161: Invalid Provisioning Profile` → regenerate the App Store profile and rebuild.
 - `ITMS-90034: Missing or invalid signature` → open the `.xcarchive`, inspect `DistributionSummary.plist`, and confirm the signing identity.
 
@@ -268,14 +278,14 @@ eas submit:list --platform ios --limit 1
 
 ## 13. Troubleshooting matrix
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `eas build` exits 65 | Expired provisioning profile | Re-download the distribution profile, run `eas credentials -p ios`, rebuild with `--clear-cache`. |
-| Local archive succeeds but EAS fails | Divergent CocoaPods state | Delete `ios/Pods`, rerun `npm run ios:bootstrap`, rebuild. |
-| App rejected for missing privacy string | `Info.plist` missing usage description | Update `Info.plist`, bump build number, rebuild, resubmit. |
-| Transporter upload stalls | Network/CDN hiccup | Retry on wired network or upload from Xcode Organizer. |
-| TestFlight build stuck in Processing | Export compliance incomplete | Finish **Export Compliance** + **Content Rights** in App Store Connect; contact Apple if >24h. |
-| Production build launches to blank screen | `main.jsbundle` missing | Verify the bundle phase runs during archive and that Metro wasn’t required at runtime. |
+| Symptom                                   | Likely cause                           | Fix                                                                                               |
+| ----------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `eas build` exits 65                      | Expired provisioning profile           | Re-download the distribution profile, run `eas credentials -p ios`, rebuild with `--clear-cache`. |
+| Local archive succeeds but EAS fails      | Divergent CocoaPods state              | Delete `ios/Pods`, rerun `npm run ios:bootstrap`, rebuild.                                        |
+| App rejected for missing privacy string   | `Info.plist` missing usage description | Update `Info.plist`, bump build number, rebuild, resubmit.                                        |
+| Transporter upload stalls                 | Network/CDN hiccup                     | Retry on wired network or upload from Xcode Organizer.                                            |
+| TestFlight build stuck in Processing      | Export compliance incomplete           | Finish **Export Compliance** + **Content Rights** in App Store Connect; contact Apple if >24h.    |
+| Production build launches to blank screen | `main.jsbundle` missing                | Verify the bundle phase runs during archive and that Metro wasn’t required at runtime.            |
 
 Additional tips:
 

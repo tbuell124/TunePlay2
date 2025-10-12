@@ -1,5 +1,5 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {AppState, Linking, Platform} from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Linking, Platform } from 'react-native';
 import {
   PERMISSIONS,
   RESULTS,
@@ -31,7 +31,11 @@ const mapStatus = (status: NativePermissionStatus): PermissionStatus => {
 };
 
 const resolvePermission = (): Permission =>
-  Platform.select({ios: IOS_PERMISSION, android: ANDROID_PERMISSION, default: ANDROID_PERMISSION}) ?? ANDROID_PERMISSION;
+  Platform.select({
+    ios: IOS_PERMISSION,
+    android: ANDROID_PERMISSION,
+    default: ANDROID_PERMISSION
+  }) ?? ANDROID_PERMISSION;
 
 export function useMicrophonePermission() {
   const [status, setStatus] = useState<PermissionStatus>('checking');
@@ -51,14 +55,14 @@ export function useMicrophonePermission() {
     if (!isMountedRef.current) {
       return;
     }
-    setStatus(prev => (prev === next ? prev : next));
+    setStatus((prev) => (prev === next ? prev : next));
   }, []);
 
   const setRequestingIfMounted = useCallback((value: boolean) => {
     if (!isMountedRef.current) {
       return;
     }
-    setRequesting(prev => (prev === value ? prev : value));
+    setRequesting((prev) => (prev === value ? prev : value));
   }, []);
 
   const refresh = useCallback(async () => {
@@ -76,7 +80,7 @@ export function useMicrophonePermission() {
   }, [refresh]);
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', appState => {
+    const subscription = AppState.addEventListener('change', (appState) => {
       if (appState === 'active') {
         refresh();
       }

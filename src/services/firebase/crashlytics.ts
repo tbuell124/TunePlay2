@@ -13,7 +13,10 @@ export const setCrashlyticsCollection = async (enabled: boolean): Promise<void> 
   }
 };
 
-export const recordNonFatal = async (message: string, extras?: Record<string, unknown>): Promise<void> => {
+export const recordNonFatal = async (
+  message: string,
+  extras?: Record<string, unknown>
+): Promise<void> => {
   const firebaseApp = ensureFirebaseApp();
   if (!firebaseApp) {
     return;

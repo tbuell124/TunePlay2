@@ -1,5 +1,5 @@
-import type {ComponentType} from 'react';
-import type {SkPath} from '@shopify/react-native-skia';
+import type { ComponentType } from 'react';
+import type { SkPath } from '@shopify/react-native-skia';
 
 declare module '@shopify/react-native-skia' {
   export interface PathProps {

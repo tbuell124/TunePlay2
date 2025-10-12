@@ -90,11 +90,11 @@ vector and returns them as a typed array of plain objects. Each object matches t
 
 ## DSP configuration
 
-| Parameter    | Value  | Rationale |
-| ------------ | ------ | --------- |
-| Sample rate  | 48 kHz | Matches iOS/Android pro audio defaults and keeps hop sizes integer multiples of the BLE-friendly 1 ms pacing. |
-| Window size  | 960    | 20 ms analysis window balances frequency resolution and responsiveness for guitar fundamentals down to low E (~82 Hz). |
-| Hop size     | 48     | 1 ms hops amortize work across frames, keeping output latency < 10 ms while still allowing overlap for smoothing. |
+| Parameter   | Value  | Rationale                                                                                                              |
+| ----------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Sample rate | 48 kHz | Matches iOS/Android pro audio defaults and keeps hop sizes integer multiples of the BLE-friendly 1 ms pacing.          |
+| Window size | 960    | 20 ms analysis window balances frequency resolution and responsiveness for guitar fundamentals down to low E (~82 Hz). |
+| Hop size    | 48     | 1 ms hops amortize work across frames, keeping output latency < 10 ms while still allowing overlap for smoothing.      |
 
 These values were empirically validated on mid-range Android hardware and recent iPhones
 to ensure the pitch tracker locks quickly without sacrificing accuracy. The octave guard
@@ -113,10 +113,10 @@ configures the DSP parameters, starts the engine when mounted, and stops it when
 backgrounds.
 
 ```ts
-import {useNativeAudioEngine} from '../hooks/useNativeAudioEngine';
+import { useNativeAudioEngine } from '../hooks/useNativeAudioEngine';
 
 function DebugOverlay() {
-  useNativeAudioEngine(frames => {
+  useNativeAudioEngine((frames) => {
     // Inspect raw pitch frames before UI smoothing.
     console.log('latest frame', frames.at(-1));
   });
@@ -169,16 +169,16 @@ Generates contextual haptic feedback when the tuner approaches or locks on to th
 pitch. Internally it debounces triggers and handles double-tap celebrations.
 
 ```ts
-import {useHaptics} from '../hooks/useHaptics';
+import { useHaptics } from '../hooks/useHaptics';
 
-function HapticsDriver({tuner}: {tuner: ReturnType<typeof useTunerState>}) {
+function HapticsDriver({ tuner }: { tuner: ReturnType<typeof useTunerState> }) {
   useHaptics({
     enabled: true,
     cents: tuner.cents,
     confidence: tuner.confidence,
     isSilent: tuner.isSilent,
     levelDb: tuner.levelDb,
-    lockHoldMillis: tuner.lockHoldMillis,
+    lockHoldMillis: tuner.lockHoldMillis
   });
   return null;
 }

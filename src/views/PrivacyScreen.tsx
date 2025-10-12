@@ -1,17 +1,17 @@
 import React from 'react';
-import {Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
-import {useTranslation} from 'react-i18next';
-import {privacyPolicyMarkdown} from '../constants/privacyPolicy';
-import {palette} from '../theme';
+import { useTranslation } from 'react-i18next';
+import { privacyPolicyMarkdown } from '../constants/privacyPolicy';
+import { palette } from '../theme';
 
 export type PrivacyScreenProps = {
   visible: boolean;
   onClose: () => void;
 };
 
-const PrivacyScreen: React.FC<PrivacyScreenProps> = ({visible, onClose}) => {
-  const {t} = useTranslation();
+const PrivacyScreen: React.FC<PrivacyScreenProps> = ({ visible, onClose }) => {
+  const { t } = useTranslation();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -23,7 +23,11 @@ const PrivacyScreen: React.FC<PrivacyScreenProps> = ({visible, onClose}) => {
               <Text style={styles.closeText}>{t('privacy.acknowledge')}</Text>
             </Pressable>
           </View>
-          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            showsVerticalScrollIndicator={false}
+          >
             <Markdown style={markdownStyles}>{privacyPolicyMarkdown}</Markdown>
           </ScrollView>
         </View>

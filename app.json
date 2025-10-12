@@ -22,9 +22,7 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "TunePlay listens to the guitar through the microphone to help you tune hands free.",
         "NSUserTrackingUsageDescription": "Tracking permission allows us to show relevant ads and respect your privacy choices.",
-        "UIBackgroundModes": [
-          "audio"
-        ],
+        "UIBackgroundModes": ["audio"],
         "GADApplicationIdentifier": "ca-app-pub-8222544146876760~2326040428"
       },
       "entitlements": {

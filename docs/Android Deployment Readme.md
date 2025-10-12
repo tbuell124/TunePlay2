@@ -50,13 +50,13 @@ Perform these tasks from a new terminal session with no environment overrides. T
 match the repository’s `engines` and Gradle requirements. Install or upgrade tools first, then
 validate them exactly.
 
-| Tool | Version / Notes |
-| --- | --- |
-| Node.js | 20.x LTS |
-| npm | 10.x (ships with Node 20) |
-| Java | Temurin/OpenJDK 17 |
+| Tool           | Version / Notes                                                                         |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Node.js        | 20.x LTS                                                                                |
+| npm            | 10.x (ships with Node 20)                                                               |
+| Java           | Temurin/OpenJDK 17                                                                      |
 | Android Studio | Iguana (2024.2) or newer with SDK Platform 34, Build-Tools 34.0.0, Google Play services |
-| Expo CLI | `npm install --global eas-cli` |
+| Expo CLI       | `npm install --global eas-cli`                                                          |
 
 Run the smoke checks:
 
@@ -81,6 +81,7 @@ Get-Command java
 ```
 
 **Troubleshooting:**
+
 - If `eas --version` fails, remove the CLI (`npm uninstall -g eas-cli`) and reinstall.
 - Android Studio not detecting SDK 34? Open **Android Studio → More Actions → SDK Manager** and
   install **Android SDK Platform 34**, **Google Play services**, and **Android SDK Build-Tools 34.0.0**.
@@ -113,6 +114,7 @@ When the Expo CLI finishes bootstrapping you can press **Ctrl+C** to terminate�
 simulator here.
 
 **Troubleshooting:**
+
 - If `npm ci` fails with `EBADENGINE`, ensure `node --version` prints 20.x.
 - If Metro refuses to start because port 8081 is taken, run `npx kill-port 8081` and retry.
 
@@ -136,6 +138,7 @@ Download the production `google-services.json` from Firebase and replace the exa
    ```
 
 **Troubleshooting:**
+
 - If Gradle errors with `Default FirebaseApp is not initialized`, ensure the JSON file is present and
   the package name matches `app.json`.
 - For version mismatches, double-check that the Firebase console entry and Play Console package name
@@ -180,6 +183,7 @@ ship:
   analytics consent flow.
 
 **Troubleshooting:**
+
 - Type errors after dependency updates? Ensure `tsconfig.json` points at the correct base config.
 - ESLint complaining about caches? Clear the local cache with `rm -rf node_modules/.cache`.
 
@@ -206,6 +210,7 @@ the browser window that opens.
   command, ensure you still emit an `.aab` from the release variant.
 
 **Troubleshooting:**
+
 - Build fails with `Gradle build daemon disappeared unexpectedly`: rerun with `eas build --clear-cache`.
 - Credential mismatch errors: run `eas credentials -p android` to inspect and rotate keys if needed.
 - If Metro bundling times out, check your network or retry with `EAS_NO_VCS=1 eas build ...` when
@@ -242,6 +247,7 @@ eas submit:list --platform android --limit 1
 5. Click **Save** → **Review release** → **Start rollout to Production**.
 
 **Troubleshooting:**
+
 - Upload rejected with `PACKAGE_NAME_MISMATCH`: verify the `applicationId` in `android/app/build.gradle`.
 - `You need to use a different version code`: increment `versionCode` in `app.json` and rebuild.
 
@@ -261,14 +267,14 @@ eas submit:list --platform android --limit 1
 
 ## 10. Troubleshooting & debugging playbook
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `eas build` fails with `Java 11 detected` | Wrong JDK on PATH | Set `JAVA_HOME` to JDK 17 and reopen the terminal. |
-| Expo cannot install dependencies because of native module mismatch | Stale `node_modules` | Run `rm -rf node_modules && npm ci`. |
-| Build finishes but crashes on launch | Firebase config or native code mismatch | Confirm the production `google-services.json` matches the release package name and rebuild. |
-| Play Console rejects upload for missing 64-bit native libraries | Binary built with `apk` instead of `aab` | Ensure you are uploading the `.aab` file from EAS. |
-| Internal testers get old builds | Track set to **Internal testing** with staged rollout | Promote the release to **Production** or increase the rollout percentage. |
-| Audio engine silent in release but works in development | Native `tuneplayaudio` library stripped or microphone permission missing | Verify `bundleRelease` ran, reinstall the `.aab` on a physical device, and confirm the permission dialog still appears. |
+| Symptom                                                            | Likely cause                                                             | Fix                                                                                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `eas build` fails with `Java 11 detected`                          | Wrong JDK on PATH                                                        | Set `JAVA_HOME` to JDK 17 and reopen the terminal.                                                                      |
+| Expo cannot install dependencies because of native module mismatch | Stale `node_modules`                                                     | Run `rm -rf node_modules && npm ci`.                                                                                    |
+| Build finishes but crashes on launch                               | Firebase config or native code mismatch                                  | Confirm the production `google-services.json` matches the release package name and rebuild.                             |
+| Play Console rejects upload for missing 64-bit native libraries    | Binary built with `apk` instead of `aab`                                 | Ensure you are uploading the `.aab` file from EAS.                                                                      |
+| Internal testers get old builds                                    | Track set to **Internal testing** with staged rollout                    | Promote the release to **Production** or increase the rollout percentage.                                               |
+| Audio engine silent in release but works in development            | Native `tuneplayaudio` library stripped or microphone permission missing | Verify `bundleRelease` ran, reinstall the `.aab` on a physical device, and confirm the permission dialog still appears. |
 
 Additional debugging tips:
 

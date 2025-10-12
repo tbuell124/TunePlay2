@@ -1,7 +1,7 @@
-import React, {useEffect, useMemo, useRef} from 'react';
-import {StyleProp, StyleSheet, View, ViewStyle} from 'react-native';
-import {Canvas, Circle, Path, Skia} from '@shopify/react-native-skia';
-import {HexColor, clamp, lighten, mixColors} from '../../theme';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Canvas, Circle, Path, Skia } from '@shopify/react-native-skia';
+import { HexColor, clamp, lighten, mixColors } from '../../theme';
 
 export type ProgressRingProps = {
   cents: number;
@@ -73,7 +73,7 @@ const ProgressRing: React.FC<ProgressRingProps> = ({
   const haloColor = mixColors(accentColour, lighten(accentColour, 0.3), 0.55);
 
   return (
-    <View style={[styles.container, {width: size, height: size}, style]} pointerEvents="none">
+    <View style={[styles.container, { width: size, height: size }, style]} pointerEvents="none">
       <Canvas style={StyleSheet.absoluteFill}>
         <Circle
           cx={size / 2}

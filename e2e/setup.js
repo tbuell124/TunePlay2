@@ -2,7 +2,7 @@ const detox = require('detox');
 const config = require('../detox.config');
 
 detox.globalInit = async () => {
-  await detox.init(config, {initGlobals: false});
+  await detox.init(config, { initGlobals: false });
 };
 
 detox.globalCleanup = async () => {
