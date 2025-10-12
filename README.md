@@ -9,21 +9,22 @@ artwork so store collateral can be generated during release preparation.
 
 ### Common tooling
 - **Node.js 20.x** and **npm 10.x** (the project enforces these versions via the `engines` field).
+- **Expo CLI** (`npm install --global expo-cli`) for local development workflows.
+- **EAS CLI** (`npm install --global eas-cli`) for managed builds, submissions, and credentials management. See Expo's [Create your first build](https://docs.expo.dev/build/setup/) guide for a walkthrough.
 - **Git** for source control.
-- **Expo CLI / EAS CLI** (`npm install --global eas-cli`) for store builds and submissions.
 - **Firebase projects** for iOS and Android with Analytics and Crashlytics enabled. Production
   config files are not committed; see [Firebase configuration](#firebase-configuration).
 
-### macOS for iOS builds
-- macOS 13 Ventura or later.
-- Xcode 16.x with the command-line tools installed (`xcode-select --install`).
-- CocoaPods (install with `brew install cocoapods`).
-- A paid Apple Developer Program membership and access to App Store Connect.
+### macOS requirements for iOS builds
+- macOS 13 Ventura or later with **Xcode 16.x** and the associated command-line tools installed (`xcode-select --install`).
+- **CocoaPods** (install with `brew install cocoapods`).
+- An active **Apple Developer Program** membership and App Store Connect access. Apple's enrollment requirements are summarized in the Flutter deployment guide's [Apple Developer Program section](https://docs.flutter.dev/deployment/ios#apple-developer-program).
 
-### macOS or Windows for Android builds
-- Android Studio Iguana (2024.2) or newer with Android SDK Platform 34 and Build Tools 34.0.0.
-- Java Development Kit (JDK) 17. On macOS install via `brew install openjdk@17`; on Windows use
-  Temurin 17 from [Adoptium](https://adoptium.net/).
+### Android build requirements
+- Android builds can be produced from **macOS, Windows, or Linux** workstations.
+- Install **Android Studio Iguana (2024.2)** or newer with Android SDK Platform 34 and Build Tools 34.0.0.
+- Install **JDK 17**. On macOS install via `brew install openjdk@17`; on Windows use Temurin 17 from [Adoptium](https://adoptium.net/).
+- A **Google Play developer account** is required to publish releases. Expo documents the account setup within the [Android build guide](https://docs.expo.dev/build-reference/android-studio-emulator/).
 - If you prefer Yarn, enable it through Corepack (`corepack enable && corepack prepare yarn@stable --activate`).
 
 ## Initial setup
@@ -109,39 +110,96 @@ npm run format -- --check
 Detox end-to-end tests are available for iOS simulators via `npm run build:e2e` and
 `npm run test:e2e` when a simulator is available.
 
-## Release builds with EAS
+## Build and release
 
-EAS Build is the supported path for store-ready binaries.
+EAS Build is the supported path for store-ready binaries. The steps below complement Expo's
+[Create your first build](https://docs.expo.dev/build/setup/) documentation.
 
-1. Authenticate:
+1. Install the EAS CLI:
+   ```bash
+   npm install -g eas-cli
+   ```
+2. Authenticate with your Expo account:
    ```bash
    eas login
-   eas whoami
    ```
-2. Ensure the `EAS_TOKEN` secret is configured in CI for automated builds.
-3. For Android store bundles:
+3. Configure the project for EAS builds (generates or updates `eas.json`):
    ```bash
-   eas build --platform android --profile android
+   eas build:configure
    ```
-   - Configure signing either by supplying an existing keystore or letting Google Play App Signing
-     manage it. When managing keys yourself, back up the keystore and passwords securely.
-4. For iOS App Store archives:
+4. Trigger platform-specific store builds:
    ```bash
-   eas build --platform ios --profile ios
+   eas build --platform android
+   eas build --platform ios
    ```
-   - Populate `submit.ios.ascAppId` inside `eas.json` with your App Store Connect app identifier.
-   - Ensure your Apple credentials or App Store Connect API key are configured when prompted.
-5. Submit builds once they finish:
-   ```bash
-   eas submit --platform android --profile android
-   eas submit --platform ios --profile ios
-   ```
-   - Android submissions require a Play Console service-account JSON at the path specified in
-     `eas.json`.
+   Use `eas build --platform all` to build Android and iOS binaries simultaneously.
 
-Track build progress at [https://expo.dev/accounts](https://expo.dev/accounts). Download the
-resulting `.aab` (Android) and `.ipa` (iOS) artifacts for manual upload if automatic submission is
-not configured.
+### Managing signing credentials
+
+EAS can manage credentials automatically or you can supply your own via `credentials.json`. See the
+[Using local credentials](https://docs.expo.dev/build-reference/using-local-credentials/) guide for
+end-to-end instructions.
+
+- **Let EAS handle credentials**: During `eas build`, choose the prompts that allow EAS to generate
+  and store signing assets. Expo keeps the certificates securely and reuses them for subsequent
+  builds.
+- **Provide your own credentials**: Generate signing artifacts locally and reference them in
+  `credentials.json`.
+
+To create an Android release keystore manually:
+
+```bash
+keytool -genkeypair \
+  -v \
+  -storetype JKS \
+  -storepass "your-store-password" \
+  -keypass "your-key-password" \
+  -alias tuneplay \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 9125 \
+  -keystore android-tuneplay-release.jks
+```
+
+Example `credentials.json` structure pointing to locally managed credentials:
+
+```json
+{
+  "android": {
+    "keystore": {
+      "keystorePath": "./android-tuneplay-release.jks",
+      "keystorePassword": "your-store-password",
+      "keyAlias": "tuneplay",
+      "keyPassword": "your-key-password"
+    }
+  },
+  "ios": {
+    "distributionCertificate": {
+      "path": "./certs/ios_distribution.p12",
+      "password": "certificate-password"
+    },
+    "provisioningProfilePath": "./certs/ios_distribution.mobileprovision"
+  }
+}
+```
+
+Ensure the referenced files remain outside of version control and are rotated according to your
+security policies.
+
+### Submitting to stores
+
+When builds finish, download the resulting `.aab` (Android) and `.ipa` (iOS) artifacts from the Expo
+dashboard.
+
+- **Google Play**: Upload the `.aab` through the Google Play Console. Follow the Expo documentation
+  on [submitting Android apps](https://docs.expo.dev/submit/android/) for service account and track
+  management guidance.
+- **App Store**: Upload the `.ipa` via Transporter or Xcode's Organizer as documented in Expo's
+  [submit iOS guide](https://docs.expo.dev/submit/ios/). Apple requires a published privacy policy
+  URL and mandates that tablet builds work on both iPhone and iPad size classes.
+
+Track build progress at [https://expo.dev/accounts](https://expo.dev/accounts). If automatic
+submission is configured in `eas.json`, Expo can forward builds directly to the store listings.
 
 ## Manual archiving (fallback)
 
