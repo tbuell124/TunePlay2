@@ -4,7 +4,8 @@ import {useTranslation} from 'react-i18next';
 import {useMicrophonePermission} from '../hooks/useMicrophonePermission';
 import {palette} from '../theme';
 import TunePlayMark from '../components/TunePlayMark';
-import TunerScreen from './TunerScreen';
+
+const TunerScreen = React.lazy(() => import('./TunerScreen'));
 
 const SPLASH_MIN_DURATION_MS = 520;
 
@@ -41,22 +42,26 @@ const StartupFlow: React.FC = () => {
     </View>
   );
 
+  const renderSplashContainer = () => (
+    <View style={styles.container} testID="startup-container">
+      {renderSplash()}
+    </View>
+  );
+
   if (!splashComplete || micStatus === 'checking') {
-    return (
-      <View style={styles.container} testID="startup-container">
-        {renderSplash()}
-      </View>
-    );
+    return renderSplashContainer();
   }
 
   return (
-    <TunerScreen
-      listening={micStatus === 'granted'}
-      micStatus={micStatus}
-      requestingPermission={requesting}
-      onRequestPermission={requestPermission}
-      onOpenSettings={openSystemSettings}
-    />
+    <React.Suspense fallback={renderSplashContainer()}>
+      <TunerScreen
+        listening={micStatus === 'granted'}
+        micStatus={micStatus}
+        requestingPermission={requesting}
+        onRequestPermission={requestPermission}
+        onOpenSettings={openSystemSettings}
+      />
+    </React.Suspense>
   );
 };
 

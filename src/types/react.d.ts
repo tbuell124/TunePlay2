@@ -15,6 +15,10 @@ declare namespace React {
   interface MutableRefObject<T> {
     current: T;
   }
+  interface SuspenseProps {
+    fallback?: ReactNode;
+    children?: ReactNode;
+  }
   interface Context<T> {
     Provider: FC<{value: T}>;
     Consumer: FC<{children: (value: T) => ReactNode}>;
@@ -28,7 +32,9 @@ declare namespace React {
   function useCallback<T extends (...args: any[]) => any>(callback: T, deps?: ReadonlyArray<any>): T;
   function useRef<T>(initialValue: T): MutableRefObject<T>;
   function useRef<T>(initialValue: T | null): RefObject<T>;
+  function lazy<T extends ComponentType<any>>(factory: () => Promise<{default: T}>): T;
   const Fragment: unique symbol;
+  const Suspense: FC<SuspenseProps>;
 }
 
 declare module 'react' {

@@ -1,11 +1,13 @@
 import React, {useCallback} from 'react';
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import {MacroSlider, MicroSlider, NoteLetter, ParticleField} from '../components/tuner';
+import {MacroSlider, MicroSlider, NoteLetter} from '../components/tuner';
 import {useTunerState} from '../hooks/useTunerState';
 import {palette} from '../theme';
 import {useHaptics} from '../hooks/useHaptics';
 import type {PermissionStatus} from '../hooks/useMicrophonePermission';
+
+const ParticleField = React.lazy(() => import('../components/tuner/ParticleField'));
 
 const PERMISSION_OVERLAY_OPACITY = '#01060FDD';
 
@@ -66,15 +68,17 @@ const TunerScreen: React.FC<TunerScreenProps> = ({
 
   return (
     <View style={styles.container} testID="tuner-screen">
-      <ParticleField
-        colour={state.particleColor}
-        energy={state.energy}
-        cents={state.cents}
-        locked={state.isLocked}
-        isSilent={state.isSilent}
-        lockHoldMillis={state.lockHoldMillis}
-        style={StyleSheet.absoluteFill}
-      />
+      <React.Suspense fallback={null}>
+        <ParticleField
+          colour={state.particleColor}
+          energy={state.energy}
+          cents={state.cents}
+          locked={state.isLocked}
+          isSilent={state.isSilent}
+          lockHoldMillis={state.lockHoldMillis}
+          style={StyleSheet.absoluteFill}
+        />
+      </React.Suspense>
       <View style={styles.overlay} pointerEvents="none">
         <NoteLetter
           noteParts={state.noteParts}

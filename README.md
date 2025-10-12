@@ -76,6 +76,16 @@ Both commands rely on Expo Run to generate native projects on the fly. If you pl
 Xcode or Android Studio, open the generated `ios/` or `android/` folders after running the platform
 commands at least once.
 
+## Performance optimizations
+
+- **Hermes JavaScript engine.** Expo and EAS builds are configured to run Hermes on Android and iOS.
+  Hermes compiles your JavaScript bundle to bytecode ahead of time, trims the JavaScriptCore
+  dependency, and dramatically cuts the amount of script parsing work performed during startup.
+  The result is a noticeably faster cold boot and quicker transition from the splash screen to the
+  interactive tuner experience, especially on lower-end devices. See the React Native documentation
+  on [Hermes](https://reactnative.dev/docs/hermes) for more detail on its startup and memory
+  benefits.
+
 ### Debugging on physical iOS devices
 
 When running from Xcode on device, Metro must be reachable on your development machine's LAN IP.

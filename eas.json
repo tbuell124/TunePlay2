@@ -6,6 +6,7 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "jsEngine": "hermes",
       "ios": {
         "resourceClass": "m-medium"
       },
@@ -15,6 +16,7 @@
     },
     "preview": {
       "distribution": "internal",
+      "jsEngine": "hermes",
       "ios": {
         "resourceClass": "m-medium"
       },
@@ -24,12 +26,14 @@
     },
     "ios": {
       "distribution": "store",
+      "jsEngine": "hermes",
       "ios": {
         "resourceClass": "m-medium"
       }
     },
     "android": {
       "distribution": "store",
+      "jsEngine": "hermes",
       "android": {
         "gradleCommand": "bundleRelease"
       }
