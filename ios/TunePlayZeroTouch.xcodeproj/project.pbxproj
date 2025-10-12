@@ -38,13 +38,13 @@
                 F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = TunePlayZeroTouch/AppDelegate.swift; sourceTree = "<group>"; };
                 744B51A937D7480FA47C8432 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = TunePlayZeroTouch/SceneDelegate.swift; sourceTree = "<group>"; };
                 F11748442D0722820044C1D9 /* TunePlayZeroTouch-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TunePlayZeroTouch-Bridging-Header.h"; path = "TunePlayZeroTouch/TunePlayZeroTouch-Bridging-Header.h"; sourceTree = "<group>"; };
-                A1F5D6A127C94F0F9D90F900 /* TunePlayAudioModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudio/TunePlayAudioModule.h; sourceTree = "<group>"; };
-                A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayAudioModule.mm; sourceTree = "<group>"; };
-                A1F5D6A327C94F0F9D90F901 /* TunePlayAudioEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudio/TunePlayAudioEngine.h; sourceTree = "<group>"; };
-                A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayAudioEngine.mm; sourceTree = "<group>"; };
-                A1F5D6A527C94F0F9D90F902 /* TunePlayAudioBufferCopier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudio/TunePlayAudioBufferCopier.h; sourceTree = "<group>"; };
-                A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudio/TunePlayAudioBufferCopier.mm; sourceTree = "<group>"; };
-                A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TunePlayAudio/TunePlayAudioSession.swift; sourceTree = "<group>"; };
+               A1F5D6A127C94F0F9D90F900 /* TunePlayAudioModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudioModule.h; sourceTree = "<group>"; };
+               A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudioModule.mm; sourceTree = "<group>"; };
+               A1F5D6A327C94F0F9D90F901 /* TunePlayAudioEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudioEngine.h; sourceTree = "<group>"; };
+               A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudioEngine.mm; sourceTree = "<group>"; };
+               A1F5D6A527C94F0F9D90F902 /* TunePlayAudioBufferCopier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudioBufferCopier.h; sourceTree = "<group>"; };
+               A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudioBufferCopier.mm; sourceTree = "<group>"; };
+               A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TunePlayAudioSession.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
