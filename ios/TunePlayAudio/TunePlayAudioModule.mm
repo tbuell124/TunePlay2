@@ -86,7 +86,7 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
     return @NO;
   }
 
-  auto runtimeExecutor = bridge.runtimeExecutor;
+auto runtimeExecutor = [bridge runtimeExecutor];
   if (!runtimeExecutor) {
     RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
