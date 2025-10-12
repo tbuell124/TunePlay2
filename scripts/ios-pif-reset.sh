@@ -11,6 +11,8 @@
 # -----------------------------------------------------------------------------
 
 set -euo pipefail
+set -x
+trap 'echo "[ios-pif-reset] ❌ failed at line $LINENO" >&2' ERR
 
 # Ensure we always run from the repository root so that relative paths resolve
 # correctly regardless of the caller's working directory.
@@ -84,6 +86,13 @@ run_step "Running serialized simulator clean/build" xcodebuild \
   -destination 'generic/platform=iOS Simulator' \
   -jobs 1 \
   clean build
+
+run_step "Inspecting simulator arch configuration" bash -c '
+  xcodebuild -workspace ios/TunePlayZeroTouch.xcworkspace \
+    -scheme TunePlayZeroTouch \
+    -sdk iphonesimulator \
+    -showBuildSettings | egrep "TARGET_NAME|ARCHS\\[sdk=iphonesimulator\\*\\]|EXCLUDED_ARCHS\\[sdk=iphonesimulator\\*\\]"
+'
 
 printf '\n[ios-pif-reset] Completed successfully.\n' >&2
 
