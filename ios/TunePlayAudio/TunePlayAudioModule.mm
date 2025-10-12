@@ -1,11 +1,34 @@
 #import "TunePlayAudioModule.h"
 
-#if __has_include(<React/RCTBridge+Private.h>)
-#import <React/RCTBridge+Private.h>
-#endif
 #import <React/RCTBridge.h>
 #import <React/RCTLog.h>
 #import <ReactCommon/RuntimeExecutor.h>
+#if __has_include(<React/RCTBridge+Private.h>)
+#import <React/RCTBridge+Private.h>
+#endif
+#if __has_include(<React/RCTCxxBridge.h>)
+#import <React/RCTCxxBridge.h>
+#endif
+#if __has_include(<React/RCTJSThread.h>)
+#import <React/RCTJSThread.h>
+#endif
+#import <objc/message.h>
+#include <ReactCommon/jsi/jsi.h>
+#include <functional>
+
+#if __has_include(<React/RCTBridge.h>)
+@interface RCTBridge (TunePlayRuntimeExecutorCompatibility)
+- (facebook::react::RuntimeExecutor)runtimeExecutor;
+@end
+#endif
+
+#if __has_include(<React/RCTCxxBridge.h>)
+@interface RCTCxxBridge (TunePlayRuntimeAccessor)
+- (facebook::react::RuntimeExecutor)runtimeExecutor;
+- (facebook::jsi::Runtime *)runtime;
+- (facebook::jsi::Runtime *)jsiRuntime;
+@end
+#endif
 
 #import "TunePlayAudioEngine.h"
 
@@ -22,6 +45,77 @@ namespace {
 std::mutex &globalMutex() {
   static std::mutex mutex;
   return mutex;
+}
+
+facebook::react::RuntimeExecutor ResolveRuntimeExecutor(RCTBridge *bridge) {
+  if (bridge == nil) {
+    return {};
+  }
+
+#if __has_include(<React/RCTBridge+Private.h>)
+  {
+    facebook::react::RuntimeExecutor executor = RCTRuntimeExecutorFromBridge(bridge);
+    if (executor) {
+      return executor;
+    }
+  }
+#endif
+
+  SEL runtimeExecutorSelector = @selector(runtimeExecutor);
+  if ([bridge respondsToSelector:runtimeExecutorSelector]) {
+    IMP implementation = [bridge methodForSelector:runtimeExecutorSelector];
+    if (implementation != nullptr) {
+      using RuntimeExecutorGetter = facebook::react::RuntimeExecutor (*)(id, SEL);
+      auto getter = reinterpret_cast<RuntimeExecutorGetter>(implementation);
+      facebook::react::RuntimeExecutor executor = getter(bridge, runtimeExecutorSelector);
+      if (executor) {
+        return executor;
+      }
+    }
+  }
+
+#if __has_include(<React/RCTCxxBridge.h>) && __has_include(<React/RCTJSThread.h>)
+  RCTBridge *batchedBridge = bridge.batchedBridge;
+  if ([batchedBridge isKindOfClass:[RCTCxxBridge class]]) {
+    RCTCxxBridge *cxxBridge = (RCTCxxBridge *)batchedBridge;
+    __weak RCTCxxBridge *weakBridge = cxxBridge;
+    return [weakBridge](std::function<void(facebook::jsi::Runtime &)> &&callback) {
+      RCTExecuteOnJSThread(^{
+        RCTCxxBridge *strongBridge = weakBridge;
+        if (!strongBridge) {
+          return;
+        }
+
+        facebook::jsi::Runtime *runtime = nullptr;
+        SEL runtimeSelector = @selector(runtime);
+        SEL jsiRuntimeSelector = @selector(jsiRuntime);
+        if ([strongBridge respondsToSelector:runtimeSelector]) {
+          IMP implementation = [strongBridge methodForSelector:runtimeSelector];
+          if (implementation != nullptr) {
+            using RuntimeGetter = facebook::jsi::Runtime *(*)(id, SEL);
+            auto getter = reinterpret_cast<RuntimeGetter>(implementation);
+            runtime = getter(strongBridge, runtimeSelector);
+          }
+        } else if ([strongBridge respondsToSelector:jsiRuntimeSelector]) {
+          IMP implementation = [strongBridge methodForSelector:jsiRuntimeSelector];
+          if (implementation != nullptr) {
+            using RuntimeGetter = facebook::jsi::Runtime *(*)(id, SEL);
+            auto getter = reinterpret_cast<RuntimeGetter>(implementation);
+            runtime = getter(strongBridge, jsiRuntimeSelector);
+          }
+        }
+
+        if (!runtime) {
+          return;
+        }
+
+        callback(*runtime);
+      });
+    };
+  }
+#endif
+
+  return {};
 }
 
 std::shared_ptr<PitchEngine> &globalPitchEngine() {
@@ -82,7 +176,7 @@ RCT_EXPORT_MODULE()
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
   RCTBridge *bridge = self.bridge;
-  facebook::react::RuntimeExecutor runtimeExecutor = RCTRuntimeExecutorFromBridge(bridge);
+  facebook::react::RuntimeExecutor runtimeExecutor = ResolveRuntimeExecutor(bridge);
   if (!runtimeExecutor) {
     RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
