@@ -6,7 +6,7 @@
     "start": "react-native start",
     "ios": "expo run:ios",
     "ios:bootstrap": "cd ios && pod install",
-    "ios:build:sim": "xcodebuild -workspace ios/TunePlayZeroTouch.xcworkspace -scheme TunePlayZeroTouch -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -jobs 1",
+    "ios:build:sim": "scripts/xcodebuild-arm64.sh -workspace ios/TunePlayZeroTouch.xcworkspace -scheme TunePlayZeroTouch -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -resultBundlePath build.xcresult -showBuildTimingSummary -jobs $(sysctl -n hw.ncpu) clean build",
     "ios:run": "npx react-native run-ios",
     "ios:devclient": "npx expo run:ios --device && npx expo start --dev-client",
     "ios:pif-reset": "bash scripts/ios-pif-reset.sh",
@@ -18,7 +18,9 @@
     "build:e2e": "detox build -c ios.sim.release",
     "test:e2e": "detox test -c ios.sim.release --headless --reuse",
     "ios:reset": "bash scripts/reset-ios-build.sh",
-    "postinstall": "node scripts/fix-react-native-svg-hit-test.js"
+    "ios:clean:open-result": "open build.xcresult || true",
+    "ios:doctor": "echo 'Shell arch:' $(arch) && xcodebuild -version && xcrun simctl list devices | head -n 25",
+    "postinstall": "node scripts/fix-react-native-svg-hit-test.js || true"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
