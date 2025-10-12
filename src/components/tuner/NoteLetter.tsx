@@ -68,7 +68,7 @@ const NoteLetter: React.FC<NoteLetterProps> = ({
         maximumFractionDigits: 1
       });
       return formatter.format(centsMagnitude);
-    } catch (error) {
+    } catch {
       // Hermes without Intl fallback – fall back to a fixed decimal string.
       return centsMagnitude.toFixed(1);
     }

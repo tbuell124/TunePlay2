@@ -266,6 +266,16 @@ function drawConfetti(
     particle.spin += particle.spinVelocity * delta;
     const opacity = clamp(1 - particle.age / particle.life, 0, 1);
 
+    if (
+      particle.x < -width * 0.25 ||
+      particle.x > width * 1.25 ||
+      particle.y < -height * 0.25 ||
+      particle.y > height * 1.25
+    ) {
+      particles.splice(index, 1);
+      continue;
+    }
+
     canvas.save();
     canvas.translate(particle.x, particle.y);
     canvas.rotate(particle.spin);
