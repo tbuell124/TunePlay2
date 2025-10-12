@@ -62,13 +62,28 @@ target 'TunePlayZeroTouch' do
     minimum_deployment_target = Gem::Version.new(podfile_properties['ios.deploymentTarget'] || '15.1')
 
     installer.pods_project.targets.each do |t|
-      # Remove heavy script phases in Debug (not needed for Simulator debug builds)
+      # Gate the heaviest pod-managed script phases so they only run for non-Debug builds.
       t.shell_script_build_phases.each do |p|
-        if p.name.include?('[RNFB] Crashlytics Configuration') ||
-           p.name.include?('[RNGoogleMobileAds] Configuration')
-          UI.puts "Removing #{p.name} from #{t.name} (Debug only)"
-          p.removeFromProject if p.respond_to?(:removeFromProject)
+        case p.name
+        when /\[RNFB\] Crashlytics Configuration/
+          message = 'info: Skipping Firebase Crashlytics run script in Debug'
+        when /\[RNGoogleMobileAds\] Configuration/
+          message = 'info: Skipping RNGoogleMobileAds configuration in Debug'
+        else
+          next
         end
+
+        next if p.shell_script&.include?(message)
+
+        UI.puts "Gating #{p.name} for Debug builds on #{t.name}"
+        skip_guard = <<~SCRIPT
+if [[ "$CONFIGURATION" == "Debug" ]]; then
+  echo "#{message}"
+  exit 0
+fi
+
+SCRIPT
+        p.shell_script = skip_guard + p.shell_script
       end
 
       t.build_configurations.each do |c|
