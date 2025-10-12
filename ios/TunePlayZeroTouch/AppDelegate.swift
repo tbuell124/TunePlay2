@@ -120,7 +120,17 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
 
     return nil
 #else
-    return packagedJavaScriptURL()
+    if let packaged = packagedJavaScriptURL() {
+      return packaged
+    }
+
+    if let fallback = super.bundleURL() {
+      NSLog("[TunePlay] Packaged JS bundle missing; falling back to Expo delegate")
+      return fallback
+    }
+
+    assertionFailure("[TunePlay] Unable to locate packaged JS bundle")
+    return nil
 #endif
   }
 
