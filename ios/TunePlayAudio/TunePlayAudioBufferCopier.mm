@@ -68,13 +68,16 @@ os_log_t audioLog() {
   __block BOOL hasProvidedInput = NO;
   NSError *conversionError = nil;
 
-  AVAudioConverterInputBlock inputBlock = ^AVAudioBuffer *_Nullable(AVAudioPacketCount *outPacketCount, NSError **outError) {
+  AVAudioConverterInputBlock inputBlock = ^AVAudioBuffer *_Nullable(AVAudioPacketCount inNumberOfPackets,
+                                                                   AVAudioConverterInputStatus *outStatus) {
+    (void)inNumberOfPackets;
     if (hasProvidedInput) {
-      *outPacketCount = 0;
+      *outStatus = AVAudioConverterInputStatus_EndOfStream;
       return nil;
     }
+
     hasProvidedInput = YES;
-    *outPacketCount = buffer.frameLength;
+    *outStatus = AVAudioConverterInputStatus_HaveData;
     return buffer;
   };
 
