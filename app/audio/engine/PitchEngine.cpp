@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <numeric>
 
 #include "MonotonicClock.hpp"
@@ -13,6 +12,7 @@ namespace {
 constexpr std::size_t kRingCapacity = 1024;
 constexpr double kSilenceThreshold = -60.0;  // dBFS
 constexpr double kNoiseFloor = 1e-12;
+constexpr double kPi = 3.141592653589793238462643383279502884;
 
 double computeRmsDb(const float* data, std::size_t length) {
   double sum = 0.0;
@@ -54,7 +54,7 @@ void PitchEngine::updateDetectors() {
     std::fill(hannWindow_.begin(), hannWindow_.end(), 1.0f);
   } else {
     for (std::size_t n = 0; n < configuration_.windowSize; ++n) {
-      const double phase = (2.0 * std::numbers::pi * static_cast<double>(n)) /
+      const double phase = (2.0 * kPi * static_cast<double>(n)) /
                            static_cast<double>(configuration_.windowSize - 1);
       hannWindow_[n] = static_cast<float>(0.5 * (1.0 - std::cos(phase)));
     }
