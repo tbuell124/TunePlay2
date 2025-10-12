@@ -1,3 +1,5 @@
+require 'rubygems'
+
 require File.join(File.dirname(`node --print "require.resolve('expo/package.json')"`), "scripts/autolinking")
 require File.join(File.dirname(`node --print "require.resolve('react-native/package.json')"`), "scripts/react_native_pods")
 
@@ -57,6 +59,8 @@ target 'TunePlayZeroTouch' do
       ccache_enabled: ccache_enabled?(podfile_properties),
     )
 
+    minimum_deployment_target = Gem::Version.new(podfile_properties['ios.deploymentTarget'] || '15.1')
+
     installer.pods_project.targets.each do |t|
       # Remove heavy script phases in Debug (not needed for Simulator debug builds)
       t.shell_script_build_phases.each do |p|
@@ -71,6 +75,20 @@ target 'TunePlayZeroTouch' do
         # Apple Silicon simulators build as arm64, not x86_64
         c.build_settings['ARCHS[sdk=iphonesimulator*]'] = 'arm64'
         c.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'x86_64'
+
+        current_target = c.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        sanitized_target = current_target&.to_s&.split&.reject { |value| value == '$(inherited)' }&.first
+
+        current_version = begin
+          sanitized_target ? Gem::Version.new(sanitized_target) : nil
+        rescue ArgumentError
+          nil
+        end
+
+        if current_version.nil? || current_version < minimum_deployment_target
+          c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = minimum_deployment_target.to_s
+          UI.puts "Aligning #{t.name} deployment target to #{minimum_deployment_target} (was #{sanitized_target || 'unset'})"
+        end
 
         if c.name == 'Debug'
           c.build_settings['ONLY_ACTIVE_ARCH'] = 'YES'
