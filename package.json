@@ -16,6 +16,7 @@
     "build:e2e": "detox build -c ios.sim.release",
     "test:e2e": "detox test -c ios.sim.release --headless --reuse",
     "ios:reset": "bash scripts/reset-ios-build.sh",
+    "ios:reset:pif": "bash scripts/resolve-xcode-pif.sh",
     "postinstall": "node scripts/fix-react-native-svg-hit-test.js"
   },
   "dependencies": {

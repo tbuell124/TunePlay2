@@ -249,5 +249,6 @@ If you must build locally instead of using EAS:
 - `docs/Android Deployment Readme.md` – detailed Play Store deployment guide.
 - `docs/iOS Deployment Readme.md` – detailed App Store deployment guide.
 - `docs/troubleshooting/no-script-url.md` – fix for missing bundle errors when archiving iOS.
+- `docs/troubleshooting/pif-transfer-session.md` – runbook for the PIF transfer session stall that blocks new builds.
 - `docs/release-notes/README.md` – workflow for generating release notes consumed by automation.
 - `docs/privacy-policy.md` – canonical privacy statement linked from both stores.
