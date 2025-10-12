@@ -2,6 +2,7 @@
 
 #import <React/RCTBridge+Private.h>
 #import <React/RCTBridge.h>
+#import <React/RCTCxxBridge.h>
 #import <React/RCTLog.h>
 #import <ReactCommon/RuntimeExecutor.h>
 
@@ -28,8 +29,8 @@ std::shared_ptr<PitchEngine> &globalPitchEngine() {
   return engine;
 }
 
-TunePlayAudioEngine *&globalAudioEngine() {
-  static TunePlayAudioEngine *engine = nil;
+TunePlayAudioEngine *__strong &globalAudioEngine() {
+  static TunePlayAudioEngine *__strong engine = nil;
   return engine;
 }
 
@@ -80,7 +81,13 @@ RCT_EXPORT_MODULE()
 }
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
-  auto runtimeExecutor = self.bridge.runtimeExecutor;
+  RCTBridge *bridge = self.bridge;
+  if (![bridge isKindOfClass:[RCTCxxBridge class]]) {
+    RCTLogError(@"TunePlayAudioModule: expected an RCTCxxBridge for runtime access");
+    return @NO;
+  }
+
+  auto runtimeExecutor = ((RCTCxxBridge *)bridge).runtimeExecutor;
   if (!runtimeExecutor) {
     RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
