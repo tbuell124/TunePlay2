@@ -18,5 +18,9 @@ android/build/
 # OS
 .DS_Store
 
+# Editor backups
+*~
+*.bak
+
 # Firebase secrets (keep the real file local)
 GoogleService-Info.plist
