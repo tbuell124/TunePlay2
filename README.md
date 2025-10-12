@@ -53,11 +53,12 @@ examples and populate them with production values obtained from the Firebase con
 
 ```bash
 cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
-cp android/app/google-services.json.example android/app/google-services.json
 ```
 
-Keep these files out of version control. The `.example` templates document the keys that must be
-supplied. Analytics and Crashlytics remain disabled until consent is granted in-app.
+The Android configuration lives in `android/app/google-services.json` and ships with placeholder
+values. Replace the placeholders with the Firebase console values provisioned for each build type,
+keeping the populated file out of version control. Analytics and Crashlytics remain disabled until
+consent is granted in-app.
 
 ## Running locally
 
