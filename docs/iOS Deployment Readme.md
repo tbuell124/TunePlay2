@@ -9,6 +9,27 @@ the sections sequentially and check off each verification item before proceeding
 
 ---
 
+## App architecture quick reference
+
+Use this snapshot of the repo to orient yourself before building archives:
+
+- **React Native UI** in `src/` handles the splash (`StartupFlow`) and the zero-touch tuner
+  (`TunerScreen`). Microphone permission gating flows through `useMicrophonePermission`.
+- **Native audio stack** lives in `ios/TunePlayAudio`. `TunePlayAudioEngine.mm` wires
+  `AVAudioEngine` into the shared C++ `PitchEngine` from `app/audio/engine`, while
+  `TunePlayAudioSession.swift` configures `AVAudioSession` for low-latency capture.
+- **Scene lifecycle** is managed by `SceneDelegate.swift` and a custom `AppDelegate` that selects
+  between Metro and packaged bundles. Archives must include `main.jsbundle` so the packaged fallback
+  works when Metro is unavailable.
+- **Privacy disclosures** are defined in `ios/TunePlayZeroTouch/Info.plist` and
+  `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy`. Keep both files in sync with your App Store Connect
+  answers.
+
+Keeping these pieces in mind will help you debug any build that behaves differently from development
+runs.
+
+---
+
 ## 1. Accounts, certificates, and access
 
 - ✅ Active Apple Developer Program membership (Individual or Company).
@@ -106,6 +127,10 @@ Replace the example configuration with production credentials:
 **Troubleshooting:** If the app crashes immediately after launch with Firebase errors, confirm the
 bundle identifier in the plist matches the archive’s bundle ID.
 
+After Firebase is configured, open `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy` and review the
+accessed API declarations. Update the reasons if your release includes new SDKs or data collection so
+App Store Connect's privacy questionnaires remain accurate.
+
 ---
 
 ## 5. Register identifiers and provisioning profiles
@@ -152,6 +177,14 @@ npm run lint
 npm run format -- --check
 ```
 
+Audit `app.json` and privacy copy before building:
+
+- Increment `expo.version` and `expo.ios.buildNumber`.
+- Replace placeholder AdMob IDs under `expo.extra.ads.iosAppId` and
+  `expo.ios.infoPlist.GADApplicationIdentifier`.
+- Confirm `NSMicrophoneUsageDescription` and related localization strings match the disclosures in
+  App Store Connect.
+
 Then open the project in Xcode to ensure it builds locally:
 
 ```bash
@@ -159,6 +192,10 @@ open ios/TunePlayZeroTouch.xcworkspace
 ```
 
 From Xcode: select the **Any iOS Device (arm64)** scheme and run **Product → Build**.
+
+When archiving locally, confirm the **Bundle React Native code and images** build phase generates
+`main.jsbundle`. The custom `AppDelegate` falls back to this asset when Metro is unavailable; missing
+bundles will cause production launches to stall on a blank screen.
 
 **Scene lifecycle sanity check (iOS 13+)**
 
@@ -244,7 +281,8 @@ eas submit:list --platform ios --limit 1
 ## 11. Post-submission validation
 
 - Install the TestFlight or production build on physical devices and validate audio latency, tuning
-  accuracy, analytics, and crash reporting.
+  accuracy, analytics, crash reporting, haptics, and the particle lock celebration. These behaviours
+  exercise the native `TunePlayAudio` module that ships with the archive.
 - Monitor App Store Connect → **Activity → App Store Versions** for processing status, crashes, or
   rejection messages.
 - Export the submission log from Organizer (**View Logs → Export**) and attach it to the release notes.
@@ -260,6 +298,7 @@ eas submit:list --platform ios --limit 1
 | App rejected for missing privacy usage description | `Info.plist` missing usage string | Update `Info.plist`, increment build number, rebuild, and resubmit. |
 | Transporter upload stalls | Network or CDN issue | Retry using a wired connection or switch to Xcode Organizer upload. |
 | TestFlight build stuck in `Processing` | Missing compliance forms | Fill out **Export Compliance** and **Content Rights** in App Store Connect, then contact Apple if processing exceeds 24 hours. |
+| Audio engine silent only in TestFlight/production | `main.jsbundle` missing or `AVAudioSession` not configured | Confirm the bundle phase ran, ensure microphone permission is granted, and review device logs for `TunePlayAudio` errors. |
 
 Additional debugging tips:
 

@@ -11,6 +11,24 @@ not skip any verification checkboxes.
 
 ---
 
+## App architecture quick reference
+
+Before you build, review how the Android binary is assembled so you can sanity-check any
+unexpected build behaviour:
+
+- **React Native UI** lives in `src/` and renders the zero-touch tuner experience (`StartupFlow`
+  ➜ `TunerScreen`). The tuner state ultimately comes from the `useNativeAudioEngine` hook.
+- **Native audio engine** is implemented in `android/app/src/main/jni`. An `OboeAudioEngine`
+  streams microphone input into the shared C++ `PitchEngine` (`app/audio/engine`). The JSI host
+  object exposed by `TunePlayAudioModule.cpp` surfaces `poll()` to JavaScript.
+- **Firebase / Ads / permissions** are driven by `app.json`. Replace the sample AdMob IDs and keep
+  `android.permission.RECORD_AUDIO` enabled or the audio module will fail to start.
+
+Keep these pieces in mind when validating release builds—if the packaged app cannot hear the
+microphone, start debugging in the native module before chasing JavaScript.
+
+---
+
 ## 1. Accounts and access checklist
 
 - ✅ Google Play Console developer account with production release privileges.
@@ -152,6 +170,15 @@ npm run format -- --check
 
 Optional: run Detox or end-to-end smoke suites if you maintain them for Android.
 
+Additionally, inspect `app.json` and confirm the store metadata matches the binary you intend to
+ship:
+
+- Update `expo.version` / `expo.android.versionCode` before every release.
+- Replace the placeholder AdMob IDs under `expo.extra.ads.androidAppId` and
+  `expo.android.config.googleMobileAdsAppId` with production values.
+- Confirm the microphone permission copy in `src/i18n` still reflects your privacy disclosures and
+  analytics consent flow.
+
 **Troubleshooting:**
 - Type errors after dependency updates? Ensure `tsconfig.json` points at the correct base config.
 - ESLint complaining about caches? Clear the local cache with `rm -rf node_modules/.cache`.
@@ -174,6 +201,9 @@ the browser window that opens.
   Download any generated credentials immediately and store them in the shared secrets vault.
 - Monitor progress in the terminal or at [https://expo.dev/builds](https://expo.dev/builds).
 - When the build completes, download the `.aab` artifact or note the build URL.
+- The `android` store profile runs Gradle's `bundleRelease` task so the native
+  `tuneplayaudio` shared library produced by CMake ships inside the bundle. If you override the
+  command, ensure you still emit an `.aab` from the release variant.
 
 **Troubleshooting:**
 - Build fails with `Gradle build daemon disappeared unexpectedly`: rerun with `eas build --clear-cache`.
@@ -220,7 +250,9 @@ eas submit:list --platform android --limit 1
 ## 9. Post-submission validation
 
 - Install the release via Play Store (or Internal App Sharing) on reference devices.
-- Test microphone permission flows, analytics/consent prompts, and Firebase events.
+- Test microphone permission flows, analytics/consent prompts, Firebase events, and the haptic / particle
+  celebration when a note locks. These behaviours confirm the native audio engine in
+  `android/app/src/main/jni` is active in release builds.
 - Monitor **Android vitals** and **Pre-launch report** for crashes or ANRs in the first 24 hours.
 - Export the release report (Release page → track → **Download report**) and attach it to your release
   notes.
@@ -236,6 +268,7 @@ eas submit:list --platform android --limit 1
 | Build finishes but crashes on launch | Firebase config or native code mismatch | Confirm the production `google-services.json` matches the release package name and rebuild. |
 | Play Console rejects upload for missing 64-bit native libraries | Binary built with `apk` instead of `aab` | Ensure you are uploading the `.aab` file from EAS. |
 | Internal testers get old builds | Track set to **Internal testing** with staged rollout | Promote the release to **Production** or increase the rollout percentage. |
+| Audio engine silent in release but works in development | Native `tuneplayaudio` library stripped or microphone permission missing | Verify `bundleRelease` ran, reinstall the `.aab` on a physical device, and confirm the permission dialog still appears. |
 
 Additional debugging tips:
 
