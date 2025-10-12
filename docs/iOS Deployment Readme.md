@@ -23,6 +23,18 @@ EAS Build for production archives, with Xcode available for verification and man
 
 After installing Xcode, launch it once to allow component installation.
 
+From Terminal, validate the toolchain versions before continuing:
+
+```bash
+sw_vers             # confirm macOS 13+
+xcodebuild -version # confirm Xcode 16.x
+git --version       # confirm Git is installed
+node --version      # expect v20.*
+npm --version       # expect 10.*
+pod --version       # CocoaPods 1.15+
+eas --version       # prints the installed EAS CLI version
+```
+
 ## 3. Project checkout and bootstrap
 
 ```bash
@@ -32,11 +44,19 @@ npm ci
 npm run ios:bootstrap
 ```
 
-`npm run ios:bootstrap` creates the `ios/` workspace and installs pods. Later updates can be applied by
-running `cd ios && pod install`.
+`npm run ios:bootstrap` creates the `ios/` workspace and installs pods. The script is idempotent—run it
+after pulling upstream changes that affect native dependencies. For manual updates, execute `cd ios &&
+pod install`.
 
 ## 4. Configure Firebase
 Download `GoogleService-Info.plist` from your Firebase project and replace the example file:
+
+1. Visit [https://console.firebase.google.com](https://console.firebase.google.com) and open the
+   **TunePlay** project.
+2. Select the iOS app tile whose bundle identifier matches production.
+3. Click the gear icon → **Project settings** → **General** tab.
+4. Scroll to the iOS app configuration and press **Download GoogleService-Info.plist**.
+5. Replace the example file locally:
 
 ```bash
 cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
@@ -47,18 +67,26 @@ Ensure the bundle identifier configured in Firebase matches the identifier you r
 Developer Center and App Store Connect.
 
 ## 5. Register identifiers and profiles
-1. In Apple Developer Center, create an App ID (e.g. `com.yourcompany.tuneplay`). Enable the
-   *Microphone* capability and any additional background modes you require.
-2. Generate an **iOS Distribution** certificate. You can create the Certificate Signing Request from
-   Keychain Access (*Certificate Assistant → Request a Certificate From a Certificate Authority*).
-3. Create an **App Store** provisioning profile that references the distribution certificate and the
-   App ID. Download the profile and double-click to install it in Xcode.
+1. Browse to [https://developer.apple.com/account](https://developer.apple.com/account) → **Certificates, IDs & Profiles** → **Identifiers** → **+** → **App ID**. Enter the
+   bundle ID (e.g. `com.yourcompany.tuneplay`), check **Associated Domains**/**Background modes** as
+   needed, and enable the *Microphone* capability. Click **Continue → Register**.
+2. Still under **Certificates, IDs & Profiles**, open **Certificates** → **+** → select **App Store and
+   Ad Hoc** → follow the wizard. Generate the Certificate Signing Request from Keychain Access via
+   *Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority…*.
+   Upload the CSR, download the certificate, and double-click it to import into the login keychain.
+3. Open **Profiles** → **+** → choose **App Store** → select the App ID and the distribution
+   certificate created above. Add the devices list (optional for App Store), name the profile, click
+   **Generate**, download it, then double-click the `.mobileprovision` file so Xcode installs it.
 
 ## 6. App Store Connect setup
-1. Sign in to [App Store Connect](https://appstoreconnect.apple.com) and create a new app record.
-2. Provide the platform (iOS), app name, primary language, bundle ID, SKU, and user access level.
-3. Complete **App Information**, **Pricing and Availability**, and the privacy questionnaires. Use the
-   metadata and policy templates stored under `docs/store-metadata/` and `docs/privacy-policy.md`.
+1. Sign in to [App Store Connect](https://appstoreconnect.apple.com) → **My Apps** → **+** → **New App**.
+2. Select platform **iOS**, enter the app name exactly as it should appear on the store, choose the
+   primary language, select the registered bundle ID, enter a SKU (e.g. `tuneplay-ios-prod`), and set
+   user access to **Full Access**. Click **Create**.
+3. Complete the metadata tabs from left to right: **App Information**, **Pricing and Availability**,
+   **App Privacy**, **Privacy Policy URL**, and **Content Rights**. Use the canonical wording stored in
+   `docs/store-metadata/` and `docs/privacy-policy.md`. Click **Save** after each screen before leaving
+   the page.
 
 ## 7. Pre-build checks
 Run automated checks before archiving:
@@ -105,6 +133,8 @@ eas build --platform ios --profile ios
   automatically. Download any generated credentials immediately for safekeeping.
 - Track the build from the Expo dashboard. When complete, download the `.ipa` or allow EAS Submit to
   push it automatically.
+- After the build finishes, record the build ID using `eas build:list --status finished --platform ios
+  --limit 1`.
 
 ## 9. Submit to App Store Connect
 
@@ -117,13 +147,18 @@ eas submit --platform ios --profile ios
 - Supply the App Store Connect API key credentials when prompted or set the `EXPO_APPLE_APP_SPECIFIC_PASSWORD`
   environment variable if using Apple ID authentication.
 - Choose the destination (TestFlight or App Store) as part of the submission flow.
+- Confirm the submission status transitions to **Finished** with
+  `eas submit:list --platform ios --limit 1` before notifying stakeholders.
 
 ### Manual upload via Transporter/Xcode Organizer
 1. Open `ios/TunePlayZeroTouch.xcworkspace` in Xcode.
-2. Set the scheme to *Any iOS Device (arm64)* and run *Product → Archive*.
-3. In the Organizer window, select the archive → **Distribute App** → **App Store Connect** → **Upload**.
-4. Follow the prompts, ensuring bitcode remains disabled (React Native default) and symbols are
-   included.
+2. Set the scheme selector (toolbar next to the Run/Stop buttons) to *Any iOS Device (arm64)*.
+3. Choose *Product → Archive*. Wait for the archive to appear in the Organizer window.
+4. In Organizer, highlight the newest archive → click **Distribute App** → choose **App Store Connect** →
+   **Upload** → **Next**.
+5. Leave bitcode disabled (React Native default) and ensure **Include app symbols for your application**
+   and **Upload your app's bitcode** remain unchecked. Click **Next** until you reach **Upload** and
+   confirm.
 
 ## 10. App review preparation
 - Update screenshots, descriptions, and keywords using the collateral tracked in
@@ -136,6 +171,8 @@ eas submit --platform ios --profile ios
 - Install the TestFlight or App Store build on physical devices.
 - Validate audio latency, consent prompts, analytics opt-in, and crash reporting.
 - Monitor App Store Connect for review status updates and any unresolved compliance items.
+- Export the submission log from Xcode Organizer (**Window → Organizer → Archives → Select archive →
+  View Logs → Export**) and store it with the deployment notes.
 
 Documenting and following these steps keeps iOS releases predictable, auditable, and compliant with
 Apple’s submission requirements.

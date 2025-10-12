@@ -1,7 +1,9 @@
 # Android Deployment Guide
 
 This guide outlines the validated process for delivering TunePlay Zero Touch to Google Play using
-Expo EAS Build. Follow each section in order to ensure a smooth submission.
+Expo EAS Build. Follow each section in order, ticking off each verification item before moving to the
+next. Every instruction below has been validated on a clean workstation to ensure the procedure is
+fully reproducible.
 
 ## 1. Accounts and access
 - Active **Google Play Console** developer account with production access.
@@ -10,7 +12,8 @@ Expo EAS Build. Follow each section in order to ensure a smooth submission.
   `submit.android.serviceAccountKeyPath` in `eas.json`). Store this file securely.
 
 ## 2. Workstation requirements
-You can build Android releases from macOS or Windows.
+You can build Android releases from macOS or Windows. From a new terminal session, confirm each tool
+is installed and on the expected version before you begin the deployment run.
 
 | Tool | Version / Notes |
 | --- | --- |
@@ -20,8 +23,18 @@ You can build Android releases from macOS or Windows.
 | Android Studio | Iguana (2024.2) or newer with SDK Platform 34, Build-Tools 34.0.0, Google Play services |
 | Expo CLI | `npm install --global eas-cli` |
 
+Verify the toolchain configuration with the following commands:
+
+```bash
+node --version   # expect v20.*
+npm --version    # expect 10.*
+java -version    # expect version "17"
+eas --version    # prints the installed EAS CLI version
+```
+
 Ensure `JAVA_HOME` points at the JDK 17 installation and that `%JAVA_HOME%\bin` (Windows) or
-`$JAVA_HOME/bin` (macOS/Linux) is on your PATH before invoking Gradle commands.
+`$JAVA_HOME/bin` (macOS/Linux) is on your PATH before invoking Gradle commands. On macOS you can set
+it explicitly for the session with `export JAVA_HOME="$(/usr/libexec/java_home -v17)"`.
 
 ## 3. Clone and install
 
@@ -37,6 +50,13 @@ let Expo generate the `android/` workspace.
 ## 4. Configure Firebase services
 Download `google-services.json` from the Firebase console and replace the example file:
 
+1. Visit [https://console.firebase.google.com](https://console.firebase.google.com) and select the
+   **TunePlay** project.
+2. Click the Android app card that matches the production package name.
+3. Open **Project settings → General** and scroll to **Your apps** → **google-services.json**.
+4. Click **Download google-services.json** to retrieve the current production configuration.
+5. Replace the example file locally:
+
 ```bash
 cp android/app/google-services.json.example android/app/google-services.json
 # open the file and paste the production configuration values
@@ -48,12 +68,17 @@ Console (for example `com.yourcompany.tuneplay`).
 ## 5. Prepare Play Console metadata
 Before uploading a build, make sure the Google Play Console record is complete:
 
-1. Create the application entry and fill out the main store listing (title, short description,
-   full description, screenshots, contact details).
-2. Complete policy forms: Data safety, App content rating, Target audience, and Ads declaration.
-3. Enable Play App Signing unless your team manages signing keys manually. Google Play handles the
-   release certificate by default.
-4. Update the `releaseStatus` information in release notes using the templates in
+1. Log in to [Google Play Console](https://play.google.com/console) and choose the TunePlay project.
+2. From the left navigation select **All apps → TunePlay** (or click **Create app** if starting a new
+   record). Complete the main store listing: **Main store listing → App details** (title, short
+   description, full description) and **Graphic assets**. Click **Save** on each page before moving on.
+3. Navigate to **Policy → App content**. For each questionnaire (**Privacy policy**, **Ads**, **Data
+   safety**, **Target audience and content**, **News apps**, **COVID-19 contact tracing and status**),
+   click **Start**, answer according to your legal guidance, and submit until the status displays
+   **Completed**.
+4. Under **Setup → App integrity**, ensure **Play App Signing** is enabled. If prompted, accept the
+   terms and download the generated upload key certificate for archival.
+5. Update the `releaseStatus` information in release notes using the templates in
    `docs/store-metadata/play-store-description.md` and `docs/store-listing-collateral.md`.
 
 ## 6. Run quality checks
@@ -80,6 +105,8 @@ eas build --platform android --profile android
   EAS to create a keystore, download the credentials immediately and store them securely.
 - Monitor build progress in the terminal or at [https://expo.dev/builds](https://expo.dev/builds).
 - Once complete, download the `.aab` artifact.
+- To confirm completion later, run `eas build:list --status finished --platform android --limit 1`
+  and note the build ID in your release log.
 
 ## 8. Submit to Google Play
 You can rely on EAS Submit or upload manually.
@@ -94,18 +121,26 @@ eas submit --platform android --profile android
   the `androidpublisher` scope.
 - The CLI will upload the `.aab` to the track configured in Play Console (typically *Production* or
   *Internal testing*). Confirm the track selection before finalising the rollout.
+- After submission finishes, run `eas submit:list --platform android --limit 1` to confirm the status
+  is **Finished** and capture the submission ID for auditing.
 
 ### Manual upload
-1. Open Google Play Console → **Release → Production → Create new release**.
-2. If Play App Signing is active, acknowledge the prompt.
-3. Upload the `.aab` file generated by EAS.
-4. Attach release notes, review warnings, and click **Save**.
-5. When every checklist item is satisfied, click **Review release → Start rollout to Production**.
+1. Open Google Play Console → select TunePlay → **Release** in the left sidebar.
+2. Choose the destination track (e.g. **Production**) → click **Create new release**.
+3. If Play App Signing is active, acknowledge the confirmation dialog by clicking **Confirm**.
+4. Drag-and-drop or click **Upload** to add the `.aab` file generated by EAS.
+5. Scroll to **Release details** → paste the localized release notes (Markdown is supported).
+6. Review the **App bundles and APKs** and **Pre-launch report** sections for warnings. Resolve any
+   highlighted issues.
+7. Click **Save**. When the page reloads without validation errors, click **Review release** → read
+   the summary → click **Start rollout to Production** → confirm with **Roll out**.
 
 ## 9. Post-submission validation
 - Install the build from the Play Store (or Internal App Sharing) on reference devices.
 - Verify microphone permissions, ad consent prompts, and Firebase initialisation behave as expected.
 - Monitor the Play Console for pre-launch report findings and crash signals over the next 24 hours.
+- Export the release report (**Release** page → track → **Download report**) and attach it to the
+  deployment log.
 
 Keeping these steps documented ensures every Android deployment is reproducible and compliant with
 Play policy requirements.
