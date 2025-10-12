@@ -5,7 +5,7 @@
   "scripts": {
     "start": "react-native start",
     "ios": "expo run:ios",
-    "ios:bootstrap": "react-native run-ios --installPods --no-packager",
+    "ios:bootstrap": "cd ios && pod install",
     "android": "expo run:android",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "typecheck": "tsc --noEmit",

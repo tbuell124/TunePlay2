@@ -93,13 +93,36 @@ npm ci
 npm run ios:bootstrap
 ```
 
-`npm run ios:bootstrap` creates `ios/` and installs pods. If you need to reset the workspace entirely
-(say, after removing derived data), run:
+`npm run ios:bootstrap` now shells into `ios/` and runs `pod install`. The React Native CLI removed
+the legacy `--installPods` flag, so we install pods explicitly. If you need to reset the workspace
+entirely (say, after removing derived data), run:
 
 ```bash
 rm -rf ios/Pods ios/Podfile.lock ios/build ios/TunePlayZeroTouch.xcworkspace
 npm run ios:bootstrap
 ```
+
+After pods install successfully you have two supported launch flows:
+
+- **Bare React Native flow (manual Metro control):**
+
+  ```bash
+  npm run start                       # starts Metro (leave running)
+  npx react-native run-ios --no-packager
+  ```
+
+  If you prefer Metro to auto-start, omit `--no-packager` and let the CLI manage Metro for you.
+
+- **Expo Dev Client flow (recommended for Expo/EAS builds):**
+
+  ```bash
+  npx expo run:ios --device   # first time to generate the native dev client
+  npx expo start --dev-client # subsequent iterations
+  ```
+
+During dependency installation npm may print deprecation warnings originating from transitive Expo
+and React Native packages. These are expected and safe to ignore unless they cause the install to
+abort.
 
 **Troubleshooting:**
 - If `pod install` fails with `permission denied`, ensure your repo is not under `/Applications` or a
