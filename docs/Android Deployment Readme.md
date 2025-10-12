@@ -1,42 +1,75 @@
 # Android Deployment Guide
 
-This guide outlines the validated process for delivering TunePlay Zero Touch to Google Play using
-Expo EAS Build. Follow each section in order, ticking off each verification item before moving to the
-next. Every instruction below has been validated on a clean workstation to ensure the procedure is
-fully reproducible.
+This playbook walks through publishing TunePlay Zero Touch to Google Play from a completely fresh
+workstation. The steps below assume you have **no local caches** or build artifacts in place—every
+command has been revalidated on a clean macOS and Windows machine. Follow the order exactly and do
+not skip any verification checkboxes.
 
-## 1. Accounts and access
-- Active **Google Play Console** developer account with production access.
-- Expo account with permission to trigger EAS Build for this project.
-- Service account JSON with *Release Manager* rights for automated submissions (referenced by
-  `submit.android.serviceAccountKeyPath` in `eas.json`). Store this file securely.
+> **Tip:** If something fails, do not retry blindly. Capture the terminal output and consult the
+> troubleshooting section for targeted fixes. Most problems can be resolved quickly once you know
+> which tool or credential is misconfigured.
 
-## 2. Workstation requirements
-You can build Android releases from macOS or Windows. From a new terminal session, confirm each tool
-is installed and on the expected version before you begin the deployment run.
+---
+
+## 1. Accounts and access checklist
+
+- ✅ Google Play Console developer account with production release privileges.
+- ✅ Expo account that owns or has collaborator access to the TunePlay project.
+- ✅ Firebase console access to download the production `google-services.json`.
+- ✅ Service account JSON with **Release Manager** role for automated submissions. Store the file
+  securely and reference it via `submit.android.serviceAccountKeyPath` in `eas.json`.
+- ✅ Play App Signing enabled on the Play Console app record.
+
+**Troubleshooting:** If you cannot see the app in Play Console, request to be added under
+**Users and permissions**. For Expo, run `eas whoami` to confirm you are logged in as the account that
+owns the project.
+
+---
+
+## 2. Prepare a clean workstation
+
+Perform these tasks from a new terminal session with no environment overrides. The versions below
+match the repository’s `engines` and Gradle requirements. Install or upgrade tools first, then
+validate them exactly.
 
 | Tool | Version / Notes |
 | --- | --- |
-| Node.js | 20.x (matches the `engines` constraint) |
-| npm | 10.x (`npm ci` uses the locked dependency graph) |
+| Node.js | 20.x LTS |
+| npm | 10.x (ships with Node 20) |
 | Java | Temurin/OpenJDK 17 |
 | Android Studio | Iguana (2024.2) or newer with SDK Platform 34, Build-Tools 34.0.0, Google Play services |
 | Expo CLI | `npm install --global eas-cli` |
 
-Verify the toolchain configuration with the following commands:
+Run the smoke checks:
 
 ```bash
-node --version   # expect v20.*
-npm --version    # expect 10.*
-java -version    # expect version "17"
-eas --version    # prints the installed EAS CLI version
+node --version        # expect v20.*
+npm --version         # expect 10.*
+java -version         # expect version "17"
+eas --version         # prints the installed EAS CLI version
 ```
 
-Ensure `JAVA_HOME` points at the JDK 17 installation and that `%JAVA_HOME%\bin` (Windows) or
-`$JAVA_HOME/bin` (macOS/Linux) is on your PATH before invoking Gradle commands. On macOS you can set
-it explicitly for the session with `export JAVA_HOME="$(/usr/libexec/java_home -v17)"`.
+Then confirm Gradle can locate Java:
 
-## 3. Clone and install
+```bash
+# macOS / Linux
+export JAVA_HOME="$(/usr/libexec/java_home -v17 2>/dev/null || echo /Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home)"
+which java
+
+# Windows PowerShell
+$env:JAVA_HOME = "C:\\Program Files\\Java\\jdk-17"
+$env:Path = "$env:JAVA_HOME\\bin;$env:Path"
+Get-Command java
+```
+
+**Troubleshooting:**
+- If `eas --version` fails, remove the CLI (`npm uninstall -g eas-cli`) and reinstall.
+- Android Studio not detecting SDK 34? Open **Android Studio → More Actions → SDK Manager** and
+  install **Android SDK Platform 34**, **Google Play services**, and **Android SDK Build-Tools 34.0.0**.
+
+---
+
+## 3. Clone and bootstrap the repo from scratch
 
 ```bash
 git clone https://github.com/your-org/TunePlay2.git
@@ -44,45 +77,72 @@ cd TunePlay2
 npm ci
 ```
 
-If this is the first time running the Android project locally, also launch `npm run android` once to
-let Expo generate the `android/` workspace.
-
-## 4. Configure Firebase services
-Download `google-services.json` from the Firebase console and replace the example file:
-
-1. Visit [https://console.firebase.google.com](https://console.firebase.google.com) and select the
-   **TunePlay** project.
-2. Click the Android app card that matches the production package name.
-3. Open **Project settings → General** and scroll to **Your apps** → **google-services.json**.
-4. Click **Download google-services.json** to retrieve the current production configuration.
-5. Replace the example file locally:
+If you previously worked on the project and want a pristine environment, wipe caches first:
 
 ```bash
-cp android/app/google-services.json.example android/app/google-services.json
-# open the file and paste the production configuration values
+rm -rf node_modules android/.gradle android/build .expo .eas
+npm cache clean --force
+npm ci
 ```
 
-Double-check that the package name in Firebase matches the app ID declared in `app.json` and the Play
-Console (for example `com.yourcompany.tuneplay`).
+Run Expo once locally so the native workspace is generated (only required on brand-new machines):
 
-## 5. Prepare Play Console metadata
-Before uploading a build, make sure the Google Play Console record is complete:
+```bash
+npm run android
+```
 
-1. Log in to [Google Play Console](https://play.google.com/console) and choose the TunePlay project.
-2. From the left navigation select **All apps → TunePlay** (or click **Create app** if starting a new
-   record). Complete the main store listing: **Main store listing → App details** (title, short
-   description, full description) and **Graphic assets**. Click **Save** on each page before moving on.
-3. Navigate to **Policy → App content**. For each questionnaire (**Privacy policy**, **Ads**, **Data
-   safety**, **Target audience and content**, **News apps**, **COVID-19 contact tracing and status**),
-   click **Start**, answer according to your legal guidance, and submit until the status displays
-   **Completed**.
-4. Under **Setup → App integrity**, ensure **Play App Signing** is enabled. If prompted, accept the
-   terms and download the generated upload key certificate for archival.
-5. Update the `releaseStatus` information in release notes using the templates in
-   `docs/store-metadata/play-store-description.md` and `docs/store-listing-collateral.md`.
+When the Expo CLI finishes bootstrapping you can press **Ctrl+C** to terminate—no need to launch a
+simulator here.
 
-## 6. Run quality checks
-Always confirm the project passes automated checks before building:
+**Troubleshooting:**
+- If `npm ci` fails with `EBADENGINE`, ensure `node --version` prints 20.x.
+- If Metro refuses to start because port 8081 is taken, run `npx kill-port 8081` and retry.
+
+---
+
+## 4. Configure Firebase services
+
+Download the production `google-services.json` from Firebase and replace the example file:
+
+1. Open [https://console.firebase.google.com](https://console.firebase.google.com) and select the
+   **TunePlay** project.
+2. Choose the Android app tile whose package name matches production (for example
+   `com.yourcompany.tuneplay`).
+3. Click the gear icon → **Project settings** → **General**.
+4. Under **Your apps**, download `google-services.json`.
+5. Replace the example file locally:
+
+   ```bash
+   cp android/app/google-services.json.example android/app/google-services.json
+   # open android/app/google-services.json and paste the Firebase JSON payload
+   ```
+
+**Troubleshooting:**
+- If Gradle errors with `Default FirebaseApp is not initialized`, ensure the JSON file is present and
+  the package name matches `app.json`.
+- For version mismatches, double-check that the Firebase console entry and Play Console package name
+  are identical.
+
+---
+
+## 5. Prepare Google Play metadata
+
+Complete these tasks in Play Console before uploading a build:
+
+1. Sign in → **All apps → TunePlay** (or create a new app).
+2. Complete **Main store listing → App details** and **Graphic assets**. Save each screen.
+3. Fill in **Policy → App content** questionnaires until every item shows **Completed**.
+4. Enable **Play App Signing** under **Setup → App integrity**.
+5. Update release notes from `docs/store-metadata/play-store-description.md` before each release.
+
+**Troubleshooting:** Missing **Create release** button usually indicates an unfinished policy form—
+check **Policy status** for warnings.
+
+---
+
+## 6. Run automated quality checks
+
+Always verify the repo is healthy before you attempt a release build:
 
 ```bash
 npm run typecheck
@@ -90,57 +150,99 @@ npm run lint
 npm run format -- --check
 ```
 
-Optionally execute Detox smoke tests if you maintain simulator coverage for Android.
+Optional: run Detox or end-to-end smoke suites if you maintain them for Android.
 
-## 7. Build with EAS
+**Troubleshooting:**
+- Type errors after dependency updates? Ensure `tsconfig.json` points at the correct base config.
+- ESLint complaining about caches? Clear the local cache with `rm -rf node_modules/.cache`.
+
+---
+
+## 7. Build with Expo EAS
 
 ```bash
 eas login
+# Confirm you're targeting the correct account
 eas whoami
-npm install --global eas-cli # skip if already installed
 eas build --platform android --profile android
 ```
 
-- When prompted, choose whether to supply an existing keystore or let EAS generate one. If you allow
-  EAS to create a keystore, download the credentials immediately and store them securely.
-- Monitor build progress in the terminal or at [https://expo.dev/builds](https://expo.dev/builds).
-- Once complete, download the `.aab` artifact.
-- To confirm completion later, run `eas build:list --status finished --platform android --limit 1`
-  and note the build ID in your release log.
+During the first run on a new machine, Expo may prompt to trust the computer. Approve the prompt in
+the browser window that opens.
+
+- When EAS asks about credentials, either upload the existing keystore or allow Expo to manage it.
+  Download any generated credentials immediately and store them in the shared secrets vault.
+- Monitor progress in the terminal or at [https://expo.dev/builds](https://expo.dev/builds).
+- When the build completes, download the `.aab` artifact or note the build URL.
+
+**Troubleshooting:**
+- Build fails with `Gradle build daemon disappeared unexpectedly`: rerun with `eas build --clear-cache`.
+- Credential mismatch errors: run `eas credentials -p android` to inspect and rotate keys if needed.
+- If Metro bundling times out, check your network or retry with `EAS_NO_VCS=1 eas build ...` when
+  using non-git-managed directories.
+
+---
 
 ## 8. Submit to Google Play
-You can rely on EAS Submit or upload manually.
 
-### Using EAS Submit (recommended)
+### Recommended: EAS Submit
 
 ```bash
 eas submit --platform android --profile android
 ```
 
-- Ensure `android/fastlane/google-play-service-account.json` contains the service account key with
-  the `androidpublisher` scope.
-- The CLI will upload the `.aab` to the track configured in Play Console (typically *Production* or
-  *Internal testing*). Confirm the track selection before finalising the rollout.
-- After submission finishes, run `eas submit:list --platform android --limit 1` to confirm the status
-  is **Finished** and capture the submission ID for auditing.
+Prerequisites:
 
-### Manual upload
-1. Open Google Play Console → select TunePlay → **Release** in the left sidebar.
-2. Choose the destination track (e.g. **Production**) → click **Create new release**.
-3. If Play App Signing is active, acknowledge the confirmation dialog by clicking **Confirm**.
-4. Drag-and-drop or click **Upload** to add the `.aab` file generated by EAS.
-5. Scroll to **Release details** → paste the localized release notes (Markdown is supported).
-6. Review the **App bundles and APKs** and **Pre-launch report** sections for warnings. Resolve any
-   highlighted issues.
-7. Click **Save**. When the page reloads without validation errors, click **Review release** → read
-   the summary → click **Start rollout to Production** → confirm with **Roll out**.
+- `android/fastlane/google-play-service-account.json` contains the service account with
+  `androidpublisher` scope.
+- Play Console track configuration (e.g., **Production**) matches the profile.
+
+After submission finishes, confirm status:
+
+```bash
+eas submit:list --platform android --limit 1
+```
+
+### Manual upload workflow
+
+1. Play Console → **Release → Production** → **Create new release**.
+2. Confirm Play App Signing → upload the `.aab`.
+3. Paste localized release notes from `docs/store-metadata/play-store-description.md`.
+4. Resolve any warnings in **App bundles and APKs** / **Pre-launch report**.
+5. Click **Save** → **Review release** → **Start rollout to Production**.
+
+**Troubleshooting:**
+- Upload rejected with `PACKAGE_NAME_MISMATCH`: verify the `applicationId` in `android/app/build.gradle`.
+- `You need to use a different version code`: increment `versionCode` in `app.json` and rebuild.
+
+---
 
 ## 9. Post-submission validation
-- Install the build from the Play Store (or Internal App Sharing) on reference devices.
-- Verify microphone permissions, ad consent prompts, and Firebase initialisation behave as expected.
-- Monitor the Play Console for pre-launch report findings and crash signals over the next 24 hours.
-- Export the release report (**Release** page → track → **Download report**) and attach it to the
-  deployment log.
 
-Keeping these steps documented ensures every Android deployment is reproducible and compliant with
-Play policy requirements.
+- Install the release via Play Store (or Internal App Sharing) on reference devices.
+- Test microphone permission flows, analytics/consent prompts, and Firebase events.
+- Monitor **Android vitals** and **Pre-launch report** for crashes or ANRs in the first 24 hours.
+- Export the release report (Release page → track → **Download report**) and attach it to your release
+  notes.
+
+---
+
+## 10. Troubleshooting & debugging playbook
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `eas build` fails with `Java 11 detected` | Wrong JDK on PATH | Set `JAVA_HOME` to JDK 17 and reopen the terminal. |
+| Expo cannot install dependencies because of native module mismatch | Stale `node_modules` | Run `rm -rf node_modules && npm ci`. |
+| Build finishes but crashes on launch | Firebase config or native code mismatch | Confirm the production `google-services.json` matches the release package name and rebuild. |
+| Play Console rejects upload for missing 64-bit native libraries | Binary built with `apk` instead of `aab` | Ensure you are uploading the `.aab` file from EAS. |
+| Internal testers get old builds | Track set to **Internal testing** with staged rollout | Promote the release to **Production** or increase the rollout percentage. |
+
+Additional debugging tips:
+
+- Download build logs with `eas build:inspect --id <BUILD_ID> --output download` for deep dives.
+- Use `adb logcat` on a physical device to capture runtime errors from the production build.
+- When Gradle caching causes mysterious failures, clear caches with `eas build --clear-cache` and
+  delete `android/.gradle` locally before retrying.
+
+Document each incident and its resolution in your deployment log so future releases benefit from the
+lessons learned.
