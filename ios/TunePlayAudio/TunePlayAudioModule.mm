@@ -2,7 +2,6 @@
 
 #import <React/RCTBridge+Private.h>
 #import <React/RCTBridge.h>
-#import <React/RCTCxxBridge.h>
 #import <React/RCTLog.h>
 #import <ReactCommon/RuntimeExecutor.h>
 
@@ -82,12 +81,12 @@ RCT_EXPORT_MODULE()
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
   RCTBridge *bridge = self.bridge;
-  if (![bridge isKindOfClass:[RCTCxxBridge class]]) {
-    RCTLogError(@"TunePlayAudioModule: expected an RCTCxxBridge for runtime access");
+  if (![bridge respondsToSelector:@selector(runtimeExecutor)]) {
+    RCTLogError(@"TunePlayAudioModule: bridge runtime executor is unavailable");
     return @NO;
   }
 
-  auto runtimeExecutor = ((RCTCxxBridge *)bridge).runtimeExecutor;
+  auto runtimeExecutor = bridge.runtimeExecutor;
   if (!runtimeExecutor) {
     RCTLogError(@"TunePlayAudioModule: runtime executor is unavailable during install");
     return @NO;
