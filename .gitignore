@@ -8,6 +8,7 @@ yarn-error.log
 # iOS
 ios/Pods/
 ios/build/
+ios/TunePlayZeroTouch.xcworkspace/xcshareddata/swiftpm/
 ios/*.xcuserdatad/
 ios/DerivedData/
 
