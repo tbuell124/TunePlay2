@@ -2,6 +2,8 @@ import {useEffect, useRef} from 'react';
 import {AppState} from 'react-native';
 import {
   configureEngine,
+  ensureNativeAudioBindings,
+  getNativeAudioError,
   NativeFrame,
   pollFrames,
   startEngine,
@@ -17,15 +19,38 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
       return undefined;
     }
 
+    const nativeReady = ensureNativeAudioBindings();
+    if (!nativeReady) {
+      const failure = getNativeAudioError();
+      const reason = failure ? failure.message : 'An unknown error occurred';
+      console.warn('[audio] Native audio disabled:', reason);
+      stopEngine();
+      return undefined;
+    }
+
     let isMounted = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let encounteredNativeFailure = false;
 
     const tick = () => {
+      if (encounteredNativeFailure) {
+        return;
+      }
+
       const frames = pollFrames();
       const hasFrames = frames.length > 0;
       if (hasFrames) {
         onFrames(frames);
       }
+
+      const failure = getNativeAudioError();
+      if (failure) {
+        encounteredNativeFailure = true;
+        console.warn('[audio] Native audio stopped:', failure.message);
+        stopEngine();
+        return;
+      }
+
       scheduleNextPoll(hasFrames ? 8 : 24);
     };
 
@@ -39,9 +64,22 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
 
     const handleAppStateChange = (nextState: string) => {
       if (appState.current.match(/inactive|background/) && nextState === 'active') {
-        startEngine().catch(error => {
-          console.error('[audio] Failed to resume native audio engine', error);
-        });
+        if (!ensureNativeAudioBindings()) {
+          const failure = getNativeAudioError();
+          const reason = failure ? failure.message : 'An unknown error occurred';
+          console.warn('[audio] Native audio unavailable on resume:', reason);
+          encounteredNativeFailure = true;
+          stopEngine();
+        } else {
+          startEngine()
+            .then(() => {
+              encounteredNativeFailure = false;
+              tick();
+            })
+            .catch(error => {
+              console.error('[audio] Failed to resume native audio engine', error);
+            });
+        }
       } else if (nextState.match(/inactive|background/)) {
         stopEngine();
       }
@@ -52,7 +90,7 @@ export function useNativeAudioEngine(onFrames: (frames: NativeFrame[]) => void, 
       sampleRate: 48000,
       windowSize: 960,
       hopSize: 48,
-      confidenceThreshold: 0.6,
+      confidenceThreshold: 0.6
     });
 
     startEngine()
