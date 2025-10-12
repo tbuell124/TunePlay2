@@ -72,6 +72,45 @@ const reactHooksPlugin = safeRequire('eslint-plugin-react-hooks', () =>
   })
 );
 
+const reactNativeGlobals = {
+  __DEV__: 'readonly',
+  console: 'readonly',
+  setTimeout: 'readonly',
+  clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly',
+  requestAnimationFrame: 'readonly',
+  cancelAnimationFrame: 'readonly'
+};
+
+const nodeGlobals = {
+  module: 'writable',
+  exports: 'writable',
+  require: 'readonly',
+  __dirname: 'readonly',
+  __filename: 'readonly',
+  process: 'readonly',
+  console: 'readonly',
+  global: 'readonly',
+  Buffer: 'readonly',
+  setTimeout: 'readonly',
+  clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly'
+};
+
+const jestGlobals = {
+  afterAll: 'readonly',
+  afterEach: 'readonly',
+  beforeAll: 'readonly',
+  beforeEach: 'readonly',
+  describe: 'readonly',
+  expect: 'readonly',
+  it: 'readonly',
+  jest: 'readonly',
+  test: 'readonly'
+};
+
 module.exports = [
   {
     ignores: ['node_modules/**', 'dist/**']
@@ -85,9 +124,7 @@ module.exports = [
         sourceType: 'module',
         ecmaFeatures: {jsx: true}
       },
-      globals: {
-        __DEV__: 'readonly'
-      }
+      globals: reactNativeGlobals
     },
     plugins: {
       '@typescript-eslint': typescriptPlugin,
@@ -99,6 +136,35 @@ module.exports = [
       '@typescript-eslint/no-unused-vars': ['error', {argsIgnorePattern: '^_', varsIgnorePattern: '^_'}],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn'
+    }
+  },
+  {
+    files: [
+      '*.{config.js,config.cjs,config.mjs}',
+      '.*rc.js',
+      'babel.config.js',
+      'detox.config.js',
+      'metro.config.js',
+      'metro.config.bak',
+      'scripts/**/*.js',
+      'packages/**/*.js'
+    ],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: nodeGlobals
+    },
+    rules: {
+      'no-undef': 'error'
+    }
+  },
+  {
+    files: ['e2e/**/*.{js,jsx,ts,tsx}'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {...nodeGlobals, ...jestGlobals}
+    },
+    rules: {
+      'no-undef': 'error'
     }
   }
 ];
