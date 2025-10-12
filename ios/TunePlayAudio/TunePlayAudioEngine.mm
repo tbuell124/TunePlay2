@@ -5,7 +5,7 @@
 #import <os/log.h>
 
 #import "TunePlayAudioBufferCopier.h"
-#import "TunePlayZeroTouch-Swift.h"
+#import "TunePlayAudioSessionBridge.h"
 
 #include <algorithm>
 #include <utility>
@@ -22,7 +22,7 @@ double hostTimeToSeconds(uint64_t hostTime) {
   if (hostTime == 0) {
     return CACurrentMediaTime();
   }
-  return AVAudioTime.secondsForHostTime(hostTime);
+  return [AVAudioTime secondsForHostTime:hostTime];
 }
 }
 
