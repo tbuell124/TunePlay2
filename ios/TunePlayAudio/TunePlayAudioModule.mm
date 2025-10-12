@@ -7,6 +7,15 @@
 
 #import "TunePlayAudioEngine.h"
 
+// Forward declare the runtimeExecutor selector when it is not exposed by the
+// public RCTBridge headers used by the current React Native version. This keeps
+// the build compatible with both legacy and newer bridge implementations while
+// still allowing the runtimeExecutor availability checks below to work at
+// runtime.
+@interface RCTBridge (TunePlayRuntimeExecutor)
+- (facebook::react::RuntimeExecutor)runtimeExecutor;
+@end
+
 #include <memory>
 #include <mutex>
 #include <string>
