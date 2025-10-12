@@ -93,9 +93,9 @@ double hostTimeToSeconds(uint64_t hostTime) {
   AVAudioFormat *format = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:_lastConfiguration.sampleRate channels:1];
 
   [inputNode removeTapOnBus:0];
-  __weak typeof(self) weakSelf = self;
+  __weak TunePlayAudioEngine *weakSelf = self;
   [inputNode installTapOnBus:0 bufferSize:bufferSize format:format block:^(AVAudioPCMBuffer *buffer, AVAudioTime *when) {
-    __strong typeof(weakSelf) strongSelf = weakSelf;
+    __strong TunePlayAudioEngine *strongSelf = weakSelf;
     if (!strongSelf) {
       return;
     }
