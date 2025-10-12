@@ -69,35 +69,38 @@ void PitchEngine::reset() {
 }
 
 PitchEngine::Configuration PitchEngine::configuration() const {
-  std::scoped_lock lock(configurationMutex_);
-  if (pendingConfiguration_.has_value()) {
-    return pendingConfiguration_.value();
+  std::lock_guard<std::mutex> lock(configurationMutex_);
+  if (hasPendingConfiguration_) {
+    return pendingConfiguration_;
   }
   return configuration_;
 }
 
 void PitchEngine::applyConfiguration(const Configuration& configuration) {
   {
-    std::scoped_lock lock(configurationMutex_);
+    std::lock_guard<std::mutex> lock(configurationMutex_);
     pendingConfiguration_ = configuration;
+    hasPendingConfiguration_ = true;
   }
   configurationDirty_.store(true, std::memory_order_release);
 }
 
 void PitchEngine::process(const float* data, std::size_t frameCount, double timestampSeconds) {
   if (configurationDirty_.load(std::memory_order_acquire)) {
-    std::optional<Configuration> pending;
+    Configuration pending{};
+    bool shouldApplyPending = false;
     {
-      std::scoped_lock lock(configurationMutex_);
-      if (pendingConfiguration_.has_value()) {
-        configuration_ = pendingConfiguration_.value();
+      std::lock_guard<std::mutex> lock(configurationMutex_);
+      if (hasPendingConfiguration_) {
+        configuration_ = pendingConfiguration_;
         pending = pendingConfiguration_;
-        pendingConfiguration_.reset();
+        hasPendingConfiguration_ = false;
+        shouldApplyPending = true;
       }
       configurationDirty_.store(false, std::memory_order_release);
     }
 
-    if (pending.has_value()) {
+    if (shouldApplyPending) {
       updateDetectors();
     }
   }
