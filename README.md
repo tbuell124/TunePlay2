@@ -86,6 +86,14 @@ commands at least once.
   on [Hermes](https://reactnative.dev/docs/hermes) for more detail on its startup and memory
   benefits.
 
+## Audio architecture
+
+If you plan to modify any audio, pitch detection, or haptics code, read the
+[audio pipeline guide](docs/audio.md) first. It documents how the JavaScript layer talks to the
+native `TunePlayAudio` module, the DSP parameters (48 kHz sample rate, 960-sample window, 48-sample
+hop) we ship with, and the hooks that surface the engine to React components. Aligning with the
+documented flow keeps changes consistent and protects the <10 ms latency budget.
+
 ### Debugging on physical iOS devices
 
 When running from Xcode on device, Metro must be reachable on your development machine's LAN IP.
