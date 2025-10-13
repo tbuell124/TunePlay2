@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import DualWheelTuner from './components/DualWheelTuner';
 
 // Basic representation of microphone permission states. We intentionally keep the
 // model tiny so the new foundation is easy to reason about and can be swapped out
@@ -83,17 +84,15 @@ const PermissionScreen: React.FC<{ onAllow: () => void }> = ({ onAllow }) => {
   );
 };
 
-// The stripped back tuner surface shows the active note, frequency, cents offset
-// and a very small energy indicator so designers and engineers have something
-// tangible to iterate on.
+// The tuner surface now renders the dual-wheel Skia experience so our designers can
+// iterate on lighting and motion while still exposing the essential readouts below.
 const TunerScreen: React.FC<{ state: FakeTunerSnapshot; onStop: () => void }> = ({
   state,
   onStop
 }) => {
-  const detuneRatio = Math.max(-1, Math.min(1, state.cents / 50));
-  const pointerTranslate = detuneRatio * 110; // matches half the track width below
   const energyFill = `${Math.min(1, Math.max(0, state.energy)) * 100}%`;
-  const statusText = state.locked ? 'Locked in tune' : 'Adjust tuning';
+  const statusText = state.locked ? 'Locked in tune' : 'Align the wheels';
+  const tint = getStateTint(state.cents, state.locked);
 
   return (
     <ScrollView
@@ -102,37 +101,54 @@ const TunerScreen: React.FC<{ state: FakeTunerSnapshot; onStop: () => void }> = 
       testID="foundation-tuner"
     >
       <Text style={styles.sectionLabel}>Listening</Text>
-      <Text style={styles.noteValue}>{state.note}</Text>
+      <Text style={[styles.noteValue, { color: tint.primary }]}>{state.note}</Text>
       <Text style={styles.frequencyLabel}>{state.frequency.toFixed(2)} Hz</Text>
 
-      <Text style={styles.sectionLabel}>Cents offset</Text>
-      <View style={styles.detuneTrack}>
-        <View style={styles.detuneCenter} />
-        <View
-          style={[
-            styles.detunePointer,
-            state.locked ? styles.detunePointerLocked : undefined,
-            { transform: [{ translateX: pointerTranslate }] }
-          ]}
+      <View style={styles.wheelWrapper}>
+        <DualWheelTuner
+          note={state.note}
+          cents={state.cents}
+          energy={state.energy}
+          locked={state.locked}
         />
       </View>
-      <Text style={styles.centsValue}>
-        {state.cents >= 0 ? '+' : ''}
-        {state.cents} cents
-      </Text>
 
-      <Text style={styles.sectionLabel}>Signal energy</Text>
-      <View style={styles.energyTrack}>
-        <View style={[styles.energyFill, { width: energyFill }]} />
+      <View style={styles.readoutRow}>
+        <Text style={styles.readoutLabel}>Cents</Text>
+        <Text style={[styles.centsValue, { color: tint.primary }]}>
+          {state.cents >= 0 ? '+' : ''}
+          {state.cents}¢
+        </Text>
       </View>
 
-      <Text style={[styles.statusText, state.locked && styles.statusLocked]}>{statusText}</Text>
+      <View style={styles.readoutRow}>
+        <Text style={styles.readoutLabel}>Signal</Text>
+        <View style={styles.energyTrack}>
+          <View style={[styles.energyFill, { width: energyFill, backgroundColor: tint.secondary }]} />
+        </View>
+      </View>
+
+      <Text style={[styles.statusText, { color: tint.primary }]}>{statusText}</Text>
 
       <Pressable style={styles.secondaryButton} onPress={onStop} accessibilityRole="button">
         <Text style={styles.secondaryButtonLabel}>Stop listening</Text>
       </Pressable>
     </ScrollView>
   );
+};
+
+const getStateTint = (cents: number, locked: boolean) => {
+  if (locked) {
+    return { primary: '#31FF9F', secondary: '#31FF9F' };
+  }
+  const abs = Math.abs(cents);
+  if (abs > 15) {
+    return { primary: '#FF7060', secondary: '#FF7060' };
+  }
+  if (abs > 5) {
+    return { primary: '#FFB050', secondary: '#FFB050' };
+  }
+  return { primary: '#F2FF6A', secondary: '#F2FF6A' };
 };
 
 // Simulated tuner logic: we cycle through the sample notes and use a sine wave
@@ -245,58 +261,54 @@ const styles = StyleSheet.create({
   },
   tunerContainer: {
     flex: 1,
-    backgroundColor: '#040A16'
+    backgroundColor: '#03070F'
   },
   tunerScroll: {
     paddingHorizontal: 24,
-    paddingVertical: 36,
+    paddingVertical: 32,
     alignItems: 'center',
-    gap: 18
+    gap: 20
   },
   noteValue: {
-    fontSize: 72,
+    fontSize: 68,
     fontWeight: '800',
+    letterSpacing: 2,
     color: '#F5FBFF'
   },
   frequencyLabel: {
     fontSize: 20,
-    color: '#B6C8EE'
+    color: '#9EB6DD'
   },
-  detuneTrack: {
-    width: 240,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#0B1B32',
+  wheelWrapper: {
+    marginVertical: 12,
+    borderRadius: 200,
+    padding: 12,
+    backgroundColor: 'rgba(8, 14, 26, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(80, 120, 180, 0.2)'
+  },
+  readoutRow: {
+    width: '100%',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    overflow: 'hidden'
+    justifyContent: 'space-between',
+    marginTop: 12
   },
-  detuneCenter: {
-    position: 'absolute',
-    width: 2,
-    height: '100%',
-    backgroundColor: '#233957'
-  },
-  detunePointer: {
-    width: 6,
-    height: '90%',
-    borderRadius: 3,
-    backgroundColor: '#FF9A62'
-  },
-  detunePointerLocked: {
-    backgroundColor: '#4CF0A4'
+  readoutLabel: {
+    fontSize: 16,
+    color: '#8BA5CC',
+    letterSpacing: 1.2
   },
   centsValue: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontSize: 26,
+    fontWeight: '700',
     color: '#F5FBFF'
   },
   energyTrack: {
-    width: 240,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#071427',
+    width: 180,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#0B1526',
     overflow: 'hidden'
   },
   energyFill: {
@@ -304,13 +316,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#56B6FF'
   },
   statusText: {
-    fontSize: 20,
-    color: '#FFB58F'
-  },
-  statusLocked: {
-    color: '#4CF0A4'
+    fontSize: 18,
+    marginTop: 18,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase'
   },
   secondaryButton: {
+    marginTop: 28,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 26,
