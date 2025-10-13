@@ -16,11 +16,14 @@ not skip any verification checkboxes.
 Before you build, review how the Android binary is assembled so you can sanity-check any
 unexpected build behaviour:
 
+> **Note:** The native `tuneplayaudio` module referenced in older docs has been removed from this
+branch. Treat any call-outs to JNI wiring or shared libraries below as archival guidance only.
+
 - **React Native UI** now lives in `src/foundation/BasicApp.tsx` and focuses on the pared-back
   splash → simulated permission → fake tuner loop so the new foundation can stand on its own.
-- **Native audio engine** remains in `android/app/src/main/jni` and `app/audio/engine` for when
-  we wire the real capture pipeline back in. The `TunePlayAudioModule.cpp` JSI host is unchanged
-  but currently bypassed by the fake tuner state exposed from JavaScript.
+- **Legacy native audio bindings** were removed from this snapshot so Expo builds ship without
+  unused JNI glue. The pared-back experience relies solely on the JavaScript simulation until the
+  low-level capture stack is ready to return.
 - **Firebase / Ads / permissions** are driven by `app.json`. Replace the sample AdMob IDs and keep
   `android.permission.RECORD_AUDIO` enabled or the audio module will fail to start.
 

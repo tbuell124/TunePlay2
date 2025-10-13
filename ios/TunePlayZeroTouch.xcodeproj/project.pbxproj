@@ -14,10 +14,6 @@
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		5619BEB1B95F432A9C38C937 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B57BD6A08FDC464A9447BB38 /* GoogleService-Info.plist */; };
 		84DDCE932857C2CAF8240488 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD209E7CB32EA763EA71D8DE /* ExpoModulesProvider.swift */; };
-		A1F5D6AB27C94F0F9D90F905 /* TunePlayAudioModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */; };
-		A1F5D6AC27C94F0F9D90F905 /* TunePlayAudioEngine.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */; };
-		A1F5D6AD27C94F0F9D90F906 /* TunePlayAudioBufferCopier.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */; };
-		A1F5D6AE27C94F0F9D90F906 /* TunePlayAudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
@@ -29,13 +25,6 @@
 		1C3D30FE20D4EC67B11BF1FB /* Pods-TunePlayZeroTouch.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TunePlayZeroTouch.debug.xcconfig"; path = "Target Support Files/Pods-TunePlayZeroTouch/Pods-TunePlayZeroTouch.debug.xcconfig"; sourceTree = "<group>"; };
 		744B51A937D7480FA47C8432 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = TunePlayZeroTouch/SceneDelegate.swift; sourceTree = "<group>"; };
 		79A77EB7A16CC9D880339F30 /* libPods-TunePlayZeroTouch.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-TunePlayZeroTouch.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1F5D6A127C94F0F9D90F900 /* TunePlayAudioModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudioModule.h; sourceTree = "<group>"; };
-		A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudioModule.mm; sourceTree = "<group>"; };
-		A1F5D6A327C94F0F9D90F901 /* TunePlayAudioEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudioEngine.h; sourceTree = "<group>"; };
-		A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudioEngine.mm; sourceTree = "<group>"; };
-		A1F5D6A527C94F0F9D90F902 /* TunePlayAudioBufferCopier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TunePlayAudioBufferCopier.h; sourceTree = "<group>"; };
-		A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TunePlayAudioBufferCopier.mm; sourceTree = "<group>"; };
-		A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TunePlayAudioSession.swift; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = TunePlayZeroTouch/SplashScreen.storyboard; sourceTree = "<group>"; };
 		B57BD6A08FDC464A9447BB38 /* GoogleService-Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "TunePlayZeroTouch/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
@@ -62,148 +51,16 @@
 		13B07FAE1A68108700A75B9A /* TunePlayZeroTouch */ = {
 			isa = PBXGroup;
 			children = (
-				A1F5D6A927C94F0F9D90F904 /* TunePlayAudio */,
-				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
-				744B51A937D7480FA47C8432 /* SceneDelegate.swift */,
-				F11748442D0722820044C1D9 /* TunePlayZeroTouch-Bridging-Header.h */,
-				BB2F792B24A3F905000567C9 /* Supporting */,
-				13B07FB51A68108700A75B9A /* Images.xcassets */,
-				13B07FB61A68108700A75B9A /* Info.plist */,
-				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				B57BD6A08FDC464A9447BB38 /* GoogleService-Info.plist */,
-				E1033CFD37B2818DAA948CEA /* PrivacyInfo.xcprivacy */,
+						F11748412D0307B40044C1D9 /* AppDelegate.swift */,
+						744B51A937D7480FA47C8432 /* SceneDelegate.swift */,
+						F11748442D0722820044C1D9 /* TunePlayZeroTouch-Bridging-Header.h */,
+						BB2F792B24A3F905000567C9 /* Supporting */,
+						13B07FB51A68108700A75B9A /* Images.xcassets */,
+						13B07FB61A68108700A75B9A /* Info.plist */,
+						AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
+						B57BD6A08FDC464A9447BB38 /* GoogleService-Info.plist */,
+						E1033CFD37B2818DAA948CEA /* PrivacyInfo.xcprivacy */,
 			);
-			name = TunePlayZeroTouch;
-			sourceTree = "<group>";
-		};
-		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				79A77EB7A16CC9D880339F30 /* libPods-TunePlayZeroTouch.a */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		55A18F3C4290CB843AF00FAD /* TunePlayZeroTouch */ = {
-			isa = PBXGroup;
-			children = (
-				CD209E7CB32EA763EA71D8DE /* ExpoModulesProvider.swift */,
-			);
-			name = TunePlayZeroTouch;
-			sourceTree = "<group>";
-		};
-		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Libraries;
-			sourceTree = "<group>";
-		};
-		83CBB9F61A601CBA00E9B192 = {
-			isa = PBXGroup;
-			children = (
-				13B07FAE1A68108700A75B9A /* TunePlayZeroTouch */,
-				832341AE1AAA6A7D00B99B32 /* Libraries */,
-				83CBBA001A601CBA00E9B192 /* Products */,
-				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				8DA5A487FD2D577FF524F3E3 /* Pods */,
-				ECAB08E35A060E5BC203A034 /* ExpoModulesProviders */,
-			);
-			indentWidth = 2;
-			sourceTree = "<group>";
-			tabWidth = 2;
-			usesTabs = 0;
-		};
-		83CBBA001A601CBA00E9B192 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				13B07F961A680F5B00A75B9A /* TunePlayZeroTouch.app */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		8DA5A487FD2D577FF524F3E3 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				1C3D30FE20D4EC67B11BF1FB /* Pods-TunePlayZeroTouch.debug.xcconfig */,
-				D4E1FB341FF5B2E690482B17 /* Pods-TunePlayZeroTouch.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
-		A1F5D6A927C94F0F9D90F904 /* TunePlayAudio */ = {
-			isa = PBXGroup;
-			children = (
-				A1F5D6A227C94F0F9D90F900 /* TunePlayAudioModule.mm */,
-				A1F5D6A127C94F0F9D90F900 /* TunePlayAudioModule.h */,
-				A1F5D6A427C94F0F9D90F901 /* TunePlayAudioEngine.mm */,
-				A1F5D6A327C94F0F9D90F901 /* TunePlayAudioEngine.h */,
-				A1F5D6A627C94F0F9D90F902 /* TunePlayAudioBufferCopier.mm */,
-				A1F5D6A527C94F0F9D90F902 /* TunePlayAudioBufferCopier.h */,
-				A1F5D6A727C94F0F9D90F903 /* TunePlayAudioSession.swift */,
-			);
-			path = TunePlayAudio;
-			sourceTree = "<group>";
-		};
-		BB2F792B24A3F905000567C9 /* Supporting */ = {
-			isa = PBXGroup;
-			children = (
-				BB2F792C24A3F905000567C9 /* Expo.plist */,
-			);
-			name = Supporting;
-			path = TunePlayZeroTouch/Supporting;
-			sourceTree = "<group>";
-		};
-		ECAB08E35A060E5BC203A034 /* ExpoModulesProviders */ = {
-			isa = PBXGroup;
-			children = (
-				55A18F3C4290CB843AF00FAD /* TunePlayZeroTouch */,
-			);
-			name = ExpoModulesProviders;
-			sourceTree = "<group>";
-		};
-/* End PBXGroup section */
-
-/* Begin PBXNativeTarget section */
-		13B07F861A680F5B00A75B9A /* TunePlayZeroTouch */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "TunePlayZeroTouch" */;
-			buildPhases = (
-				4600315F7300A5BCB2CDE84E /* [CP] Check Pods Manifest.lock */,
-				2E4690381156EDA892D96353 /* [Expo] Configure project */,
-				13B07F871A680F5B00A75B9A /* Sources */,
-				13B07F8C1A680F5B00A75B9A /* Frameworks */,
-				13B07F8E1A680F5B00A75B9A /* Resources */,
-				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
-				0CCDBE6EAC39D804F27372C4 /* [CP] Embed Pods Frameworks */,
-				548EB7D598C7BE2338179271 /* [CP] Copy Pods Resources */,
-				8B56C7FE40BC1E7F3C26D0B8 /* [CP-User] [RNFB] Core Configuration */,
-				834ADB075B01293AAEB22A4F /* [CP-User] [RNFB] Crashlytics Configuration */,
-				F3EA283FE053397DA86008AF /* [CP-User] [RNGoogleMobileAds] Configuration */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = TunePlayZeroTouch;
-			productName = TunePlayZeroTouch;
-			productReference = 13B07F961A680F5B00A75B9A /* TunePlayZeroTouch.app */;
-			productType = "com.apple.product-type.application";
-		};
-/* End PBXNativeTarget section */
-
-/* Begin PBXProject section */
-		83CBB9F71A601CBA00E9B192 /* Project object */ = {
-			isa = PBXProject;
-			attributes = {
-				LastUpgradeCheck = 1130;
-				TargetAttributes = {
-					13B07F861A680F5B00A75B9A = {
-						LastSwiftMigration = 1250;
-					};
-				};
-			};
 			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "TunePlayZeroTouch" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
@@ -427,10 +284,6 @@
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
 				0E38D05C9DE34EBBAA00B646 /* SceneDelegate.swift in Sources */,
 				84DDCE932857C2CAF8240488 /* ExpoModulesProvider.swift in Sources */,
-				A1F5D6AE27C94F0F9D90F906 /* TunePlayAudioSession.swift in Sources */,
-				A1F5D6AB27C94F0F9D90F905 /* TunePlayAudioModule.mm in Sources */,
-				A1F5D6AC27C94F0F9D90F905 /* TunePlayAudioEngine.mm in Sources */,
-				A1F5D6AD27C94F0F9D90F906 /* TunePlayAudioBufferCopier.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

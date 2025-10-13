@@ -8,10 +8,12 @@ import com.facebook.react.ReactPackage
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint
 import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.soloader.SoLoader
-import com.tuneplayaudio.TunePlayAudioPackage
 
 /**
- * Application entry point that wires the React Native runtime and native audio package together.
+ * Application entry point that wires the React Native runtime together.
+ *
+ * We rely on the auto-linked packages returned by [PackageList] so trimming the
+ * legacy audio bindings does not impact application startup.
  */
 class MainApplication : Application(), ReactApplication {
 
@@ -20,10 +22,7 @@ class MainApplication : Application(), ReactApplication {
             override fun getUseDeveloperSupport(): Boolean = BuildConfig.DEBUG
 
             override fun getPackages(): MutableList<ReactPackage> =
-                PackageList(this).packages.apply {
-                    // Register the custom audio engine so JS can control the low latency pipeline.
-                    add(TunePlayAudioPackage())
-                }
+                PackageList(this).packages
 
             override fun getJSMainModuleName(): String = "index"
 

@@ -4,6 +4,10 @@ This document explains how the React Native layer collaborates with the native a
 implementations to deliver TunePlay's ultra-low latency tuner experience. It covers the
 signal path, core DSP configuration, and the custom hooks exposed to product code.
 
+> **Note:** The native audio stack described below was removed from this branch to simplify
+the foundation build. Treat the remainder of this document as historical context until we
+reintroduce the capture pipeline.
+
 ## High-level signal flow
 
 ```

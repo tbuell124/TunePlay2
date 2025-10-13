@@ -59,8 +59,6 @@ target 'TunePlayZeroTouch' do
     privacy_file_aggregation_enabled: podfile_properties['apple.privacyManifestAggregationEnabled'] != 'false',
   )
 
-  # ⚠️ Do NOT add a local pod for your TunePlayAudio sources.
-  # They should be part of the app target (file membership in Xcode).
 
   post_install do |installer|
     react_native_post_install(
