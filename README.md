@@ -9,28 +9,23 @@ artwork so store collateral can be generated during release preparation.
 
 ### Common tooling
 
-- **Node.js 20.x** and **npm 10.x** (the project enforces these versions via the `engines` field).
+- **Node.js 20.x** and **npm 10.x** (enforced through the `engines` field).
 - **Expo CLI** (`npm install --global expo-cli`) for local development workflows.
 - **EAS CLI** (`npm install --global eas-cli`) for managed builds, submissions, and credentials management. See Expo's [Create your first build](https://docs.expo.dev/build/setup/) guide for a walkthrough.
 - **Git** for source control.
-- **Firebase projects** for iOS and Android with Analytics and Crashlytics enabled. Production
-  config files are not committed; see [Firebase configuration](#firebase-configuration).
+- **Firebase** access for iOS and Android projects with Analytics and Crashlytics enabled. Production configuration files are supplied out-of-band; see [Firebase configuration](#firebase-configuration).
 
-### macOS requirements for iOS builds
+### Platform requirements
 
-- macOS 13 Ventura or later with **Xcode 16.x** and the associated command-line tools installed (`xcode-select --install`).
-- **CocoaPods** (install with `brew install cocoapods`).
-- An active **Apple Developer Program** membership and App Store Connect access. Apple's enrollment requirements are summarized in the Flutter deployment guide's [Apple Developer Program section](https://docs.flutter.dev/deployment/ios#apple-developer-program).
+- **iOS builds** require a Mac running macOS 13 Ventura or later, **Xcode 16.x** with command-line tools (`xcode-select --install`), and **CocoaPods** (`brew install cocoapods`). Apple only allows App Store submissions from macOS hardware—there is **no Docker dev container** in this repo. iOS simulators and archives must be produced locally with Xcode.
+- **Android builds** run on macOS, Windows, or Linux. Install **Android Studio Iguana (2024.2)** or newer with Android SDK Platform 34 and Build Tools 34.0.0, plus **JDK 17** (Temurin/OpenJDK). A Google Play developer account is required for store uploads.
 
-### Android build requirements
+### Supporting tools
 
-- Android builds can be produced from **macOS, Windows, or Linux** workstations.
-- Install **Android Studio Iguana (2024.2)** or newer with Android SDK Platform 34 and Build Tools 34.0.0.
-- Install **JDK 17**. On macOS install via `brew install openjdk@17`; on Windows use Temurin 17 from [Adoptium](https://adoptium.net/).
-- A **Google Play developer account** is required to publish releases. Expo documents the account setup within the [Android build guide](https://docs.expo.dev/build-reference/android-studio-emulator/).
-- If you prefer Yarn, enable it through Corepack (`corepack enable && corepack prepare yarn@stable --activate`).
+- **Expo CLI & dev client** workflows assume you have the macOS/iOS requirements above fulfilled before invoking `npm run ios` (Expo's `run:ios`). If Expo prints errors about a missing “development-client container”, it simply needs the native pods; run `npm run ios:bootstrap` and ensure Xcode and CocoaPods are installed locally.
+- Optional: enable Yarn through Corepack if you prefer (`corepack enable && corepack prepare yarn@stable --activate`).
 
-## Initial setup
+## Quick start
 
 ```bash
 # Clone the repository
@@ -40,86 +35,43 @@ cd TunePlay2
 # Install JavaScript dependencies with the pinned lockfile
 npm ci
 
-# Install native iOS dependencies (first-time macOS setup)
+# (macOS) Install native iOS dependencies via CocoaPods
 npm run ios:bootstrap
+
+# Copy Firebase configuration (replace with production payloads)
+cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
+cp android/app/google-services.json.example android/app/google-services.json
+
+# Start Metro and run the app
+npm run start &                 # metro
+npm run ios                     # requires macOS with Xcode
+npm run android                 # requires Android Studio SDKs
 ```
 
-`npm run ios:bootstrap` shells into `ios/` and runs `pod install` so the workspace is ready for
-archiving. Afterwards you can open `ios/TunePlayZeroTouch.xcworkspace` directly in Xcode when you
-need to archive locally. If you prefer to launch the simulator from the command line, use
-`npx react-native run-ios` after Metro is running (`npm run start`).
+`npm run ios:bootstrap` shells into `ios/` and runs `pod install` so the workspace is ready for archiving. Older documentation sometimes recommends `react-native run-ios --installPods`; React Native removed the `--installPods` flag in v0.71, so that command now fails with `error: unknown option '--installPods'`. The bootstrap script performs the supported CocoaPods install and avoids the deprecated flag entirely.
+
+Once the pods are installed you can open `ios/TunePlayZeroTouch.xcworkspace` in Xcode for device testing or archiving. For Expo dev-client flows, run `npm run ios` (alias for `expo run:ios`) **after** Metro is running and the bootstrap step has completed.
 
 ## Firebase configuration
 
-Firebase is required for analytics and crash reporting once the user opts in. Copy the provided
-examples and populate them with production values obtained from the Firebase console:
+Firebase powers analytics and crash reporting once the user opts in. Copy the provided examples and populate them with production values obtained from the Firebase console:
 
 ```bash
 cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
+cp android/app/google-services.json.example android/app/google-services.json
 ```
 
-The Android configuration lives in `android/app/google-services.json` and ships with placeholder
-values. Replace the placeholders with the Firebase console values provisioned for each build type,
-keeping the populated file out of version control. Analytics and Crashlytics remain disabled until
-consent is granted in-app.
+Keep the populated files out of version control. Analytics and Crashlytics remain disabled until consent is granted in-app.
 
 ## Running locally
 
-Start Metro in one terminal:
+Start Metro in one terminal with `npm run start`. In another terminal, launch the desired platform using `npm run ios` or `npm run android`. Both commands rely on Expo Run to generate native projects on the fly; run them once before opening the generated `ios/` or `android/` folders directly in Xcode or Android Studio.
 
-```bash
-npm run start
-```
+## Troubleshooting scripts
 
-In another terminal, launch the desired platform:
-
-```bash
-npm run ios      # requires macOS with Xcode
-npm run android  # requires Android Studio SDK components
-```
-
-Both commands rely on Expo Run to generate native projects on the fly. If you plan to archive from
-Xcode or Android Studio, open the generated `ios/` or `android/` folders after running the platform
-commands at least once.
-
-## Performance optimizations
-
-- **Hermes JavaScript engine.** Expo and EAS builds are configured to run Hermes on Android and iOS.
-  Hermes compiles your JavaScript bundle to bytecode ahead of time, trims the JavaScriptCore
-  dependency, and dramatically cuts the amount of script parsing work performed during startup.
-  The result is a noticeably faster cold boot and quicker transition from the splash screen to the
-  interactive tuner experience, especially on lower-end devices. See the React Native documentation
-  on [Hermes](https://reactnative.dev/docs/hermes) for more detail on its startup and memory
-  benefits.
-
-## Audio architecture
-
-If you plan to modify any audio, pitch detection, or haptics code, read the
-[audio pipeline guide](docs/audio.md) first. It documents how the JavaScript layer talks to the
-native `TunePlayAudio` module, the DSP parameters (48 kHz sample rate, 960-sample window, 48-sample
-hop) we ship with, and the hooks that surface the engine to React components. Aligning with the
-documented flow keeps changes consistent and protects the <10 ms latency budget.
-
-### Debugging on physical iOS devices
-
-When running from Xcode on device, Metro must be reachable on your development machine's LAN IP.
-Set the following environment variables on the _Run → Arguments → Environment Variables_ screen in
-Xcode when launching the **TunePlayZeroTouch** scheme:
-
-| Variable                  | Value                            | Purpose                                                            |
-| ------------------------- | -------------------------------- | ------------------------------------------------------------------ |
-| `TUNEPLAY_USE_METRO`      | `1`                              | Forces the native host to prefer Metro over the packaged bundle.   |
-| `METRO_HOST`              | e.g. `192.168.1.224`             | LAN IP of the Mac running Metro.                                   |
-| `METRO_PORT` _(optional)_ | e.g. `8081`                      | Override if Metro runs on a non-default port.                      |
-| `METRO_URL` _(optional)_  | e.g. `http://192.168.1.224:8081` | Full URL if you need to provide a custom scheme/port in one value. |
-
-`METRO_URL` takes precedence when supplied; otherwise `METRO_HOST` and the optional `METRO_PORT`
-are combined. IPv6 literals are supported using the `[::1]` syntax. Ensure Metro is started with a
-host binding accessible to your device, for example:
-
-```bash
-npx react-native start --host 0.0.0.0 --reset-cache
-```
+- `npm run ios:reset` wraps [`scripts/reset-ios-build.sh`](scripts/reset-ios-build.sh) to clear DerivedData, CocoaPods, and node modules whenever Xcode starts crashing, segfaulting, or missing Swift modules during compilation.
+- `npm run ios:pif-reset` runs [`scripts/ios-pif-reset.sh`](scripts/ios-pif-reset.sh) to resolve "unable to initiate PIF transfer session" errors by wiping Project Information (PIF) caches and re-resolving Swift packages.
+- [`ios/.xcode.env`](ios/.xcode.env) sets the `CONFIG_CMD` environment variable so Xcode runs `scripts/react-native-config.js` when bundling. If bundling fails, verify that file resolves to the correct Node binary and script path.
 
 ## Quality gates
 
@@ -128,129 +80,17 @@ Before cutting a release, ensure the static checks pass:
 ```bash
 npm run typecheck
 npm run lint
-npm run format -- --check
+npm run format -- --check   # prettier --check .
+npm run build:e2e           # builds Detox runner (requires iOS simulator)
 ```
 
-Detox end-to-end tests are available for iOS simulators via `npm run build:e2e` and
-`npm run test:e2e` when a simulator is available.
+`npm run test:e2e` executes the Detox suite headlessly once the build artefacts are ready.
 
-## Build and release
+## Additional documentation
 
-EAS Build is the supported path for store-ready binaries. The steps below complement Expo's
-[Create your first build](https://docs.expo.dev/build/setup/) documentation.
+- [Audio pipeline guide](docs/audio.md) — details the native engine, DSP parameters, and React Native integration.
+- [iOS deployment playbook](docs/iOS%20Deployment%20Readme.md) — macOS setup, signing, and App Store Connect checklist.
+- [Android deployment guide](docs/Android%20Deployment%20Readme.md) — workstation setup and Google Play release workflow.
+- [Troubleshooting](docs/troubleshooting) — deeper dives into common Expo, Metro, and native build errors.
 
-1. Install the EAS CLI:
-   ```bash
-   npm install -g eas-cli
-   ```
-2. Authenticate with your Expo account:
-   ```bash
-   eas login
-   ```
-3. Configure the project for EAS builds (generates or updates `eas.json`):
-   ```bash
-   eas build:configure
-   ```
-4. Trigger platform-specific store builds:
-   ```bash
-   eas build --platform android
-   eas build --platform ios
-   ```
-   Use `eas build --platform all` to build Android and iOS binaries simultaneously.
-
-### Managing signing credentials
-
-EAS can manage credentials automatically or you can supply your own via `credentials.json`. See the
-[Using local credentials](https://docs.expo.dev/build-reference/using-local-credentials/) guide for
-end-to-end instructions.
-
-- **Let EAS handle credentials**: During `eas build`, choose the prompts that allow EAS to generate
-  and store signing assets. Expo keeps the certificates securely and reuses them for subsequent
-  builds.
-- **Provide your own credentials**: Generate signing artifacts locally and reference them in
-  `credentials.json`.
-
-To create an Android release keystore manually:
-
-```bash
-keytool -genkeypair \
-  -v \
-  -storetype JKS \
-  -storepass "your-store-password" \
-  -keypass "your-key-password" \
-  -alias tuneplay \
-  -keyalg RSA \
-  -keysize 2048 \
-  -validity 9125 \
-  -keystore android-tuneplay-release.jks
-```
-
-Example `credentials.json` structure pointing to locally managed credentials:
-
-```json
-{
-  "android": {
-    "keystore": {
-      "keystorePath": "./android-tuneplay-release.jks",
-      "keystorePassword": "your-store-password",
-      "keyAlias": "tuneplay",
-      "keyPassword": "your-key-password"
-    }
-  },
-  "ios": {
-    "distributionCertificate": {
-      "path": "./certs/ios_distribution.p12",
-      "password": "certificate-password"
-    },
-    "provisioningProfilePath": "./certs/ios_distribution.mobileprovision"
-  }
-}
-```
-
-Ensure the referenced files remain outside of version control and are rotated according to your
-security policies.
-
-### Submitting to stores
-
-When builds finish, download the resulting `.aab` (Android) and `.ipa` (iOS) artifacts from the Expo
-dashboard.
-
-- **Google Play**: Upload the `.aab` through the Google Play Console. Follow the Expo documentation
-  on [submitting Android apps](https://docs.expo.dev/submit/android/) for service account and track
-  management guidance.
-- **App Store**: Upload the `.ipa` via Transporter or Xcode's Organizer as documented in Expo's
-  [submit iOS guide](https://docs.expo.dev/submit/ios/). Apple requires a published privacy policy
-  URL and mandates that tablet builds work on both iPhone and iPad size classes.
-
-Track build progress at [https://expo.dev/accounts](https://expo.dev/accounts). If automatic
-submission is configured in `eas.json`, Expo can forward builds directly to the store listings.
-
-## Manual archiving (fallback)
-
-If you must build locally instead of using EAS:
-
-- **Android**: open the `android/` directory in Android Studio, select _Build → Generate Signed
-  Bundle / APK_, choose **Android App Bundle**, and provide your release keystore credentials. The
-  output lives at `android/app/build/outputs/bundle/release/`.
-- **iOS**: open `ios/TunePlayZeroTouch.xcworkspace` in Xcode, set the scheme to _Any iOS Device
-  (arm64)_, and archive via _Product → Archive_. Use the Organizer to upload the build to App Store
-  Connect.
-
-## Store submission checklist
-
-- Update app metadata using the templates in `docs/store-metadata/` and
-  `docs/store-listing-collateral.md`.
-- Verify privacy disclosures align with `docs/privacy-policy.md` and the runtime consent flow.
-- Capture fresh screenshots on current hardware before each submission.
-- Increment the version and build numbers in `app.json` (managed by Expo) prior to triggering
-  store builds.
-- Retain signing assets (keystores, certificates, provisioning profiles) in your secure secrets
-  repository.
-
-## Additional references
-
-- `docs/Android Deployment Readme.md` – detailed Play Store deployment guide.
-- `docs/iOS Deployment Readme.md` – detailed App Store deployment guide.
-- `docs/troubleshooting/no-script-url.md` – fix for missing bundle errors when archiving iOS.
-- `docs/release-notes/README.md` – workflow for generating release notes consumed by automation.
-- `docs/privacy-policy.md` – canonical privacy statement linked from both stores.
+EAS Build remains the supported path for distribution builds; refer to the platform-specific guides above for the full release checklist.
