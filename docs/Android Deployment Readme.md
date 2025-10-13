@@ -16,11 +16,11 @@ not skip any verification checkboxes.
 Before you build, review how the Android binary is assembled so you can sanity-check any
 unexpected build behaviour:
 
-- **React Native UI** lives in `src/` and renders the zero-touch tuner experience (`StartupFlow`
-  ➜ `TunerScreen`). The tuner state ultimately comes from the `useNativeAudioEngine` hook.
-- **Native audio engine** is implemented in `android/app/src/main/jni`. An `OboeAudioEngine`
-  streams microphone input into the shared C++ `PitchEngine` (`app/audio/engine`). The JSI host
-  object exposed by `TunePlayAudioModule.cpp` surfaces `poll()` to JavaScript.
+- **React Native UI** now lives in `src/foundation/BasicApp.tsx` and focuses on the pared-back
+  splash → simulated permission → fake tuner loop so the new foundation can stand on its own.
+- **Native audio engine** remains in `android/app/src/main/jni` and `app/audio/engine` for when
+  we wire the real capture pipeline back in. The `TunePlayAudioModule.cpp` JSI host is unchanged
+  but currently bypassed by the fake tuner state exposed from JavaScript.
 - **Firebase / Ads / permissions** are driven by `app.json`. Replace the sample AdMob IDs and keep
   `android.permission.RECORD_AUDIO` enabled or the audio module will fail to start.
 
@@ -272,9 +272,10 @@ eas submit:list --platform android --limit 1
 ## 9. Post-submission validation
 
 - Install the release via Play Store (or Internal App Sharing) on reference devices.
-- Test microphone permission flows, analytics/consent prompts, Firebase events, and the haptic / particle
-  celebration when a note locks. These behaviours confirm the native audio engine in
-  `android/app/src/main/jni` is active in release builds.
+- Exercise the splash, simulated microphone permission prompt, and the cycling sample-note tuner
+  to confirm the simplified foundation behaves correctly without Metro.
+- If you reinstate the native audio pipeline, add latency, pitch accuracy, and analytics/crash
+  reporting smoke tests following the guidance in `docs/audio.md`.
 - Monitor **Android vitals** and **Pre-launch report** for crashes or ANRs in the first 24 hours.
 - Export the release report (Release page → track → **Download report**) and attach it to your release
   notes.

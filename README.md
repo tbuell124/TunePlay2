@@ -1,16 +1,18 @@
 # TunePlay Zero Touch
 
-TunePlay Zero Touch is the React Native 0.81.4 workspace that powers the ultra-low latency,
-zero-touch tuner shipping to the Apple App Store and Google Play. The repository is tuned for
-reproducible Android and iOS deployments with Expo Run/EAS Build and excludes non-essential
-artwork so store collateral can be generated during release preparation.
+TunePlay Zero Touch is the React Native 0.81.4 workspace that now ships a trimmed-down
+foundation for the next-generation TunePlay tuner. The simplified app renders a new
+`BasicApp` shell under `src/foundation/` with simulated tuner data so designers and
+engineers can iterate on flows without the legacy codebase. The repository is tuned for
+reproducible Android and iOS deployments with Expo Run/EAS Build and excludes
+non-essential artwork so store collateral can be generated during release preparation.
 
 ## Prerequisites
 
 ### Common tooling
 
 - **Node.js 20.x** and **npm 10.x** (enforced through the `engines` field).
-- **Expo CLI** (`npm install --global expo-cli`) for local development workflows.
+- **Expo CLI** available via `npx expo …` (installing the legacy `expo-cli` package is no longer required).
 - **EAS CLI** (`npm install --global eas-cli`) for managed builds, submissions, and credentials management. See Expo's [Create your first build](https://docs.expo.dev/build/setup/) guide for a walkthrough.
 - **Git** for source control.
 - **Firebase** access for iOS and Android projects with Analytics and Crashlytics enabled. Production configuration files are supplied out-of-band; see [Firebase configuration](#firebase-configuration).
@@ -42,8 +44,10 @@ npm run ios:bootstrap
 cp ios/Firebase/GoogleService-Info.plist.example ios/Firebase/GoogleService-Info.plist
 cp android/app/google-services.json.example android/app/google-services.json
 
-# Start Metro and run the app
-npm run start &                 # metro
+# Start Metro in one terminal
+npm run start
+
+# In another terminal, launch the desired platform
 npm run ios                     # requires macOS with Xcode
 npm run android                 # requires Android Studio SDKs
 ```
@@ -51,6 +55,11 @@ npm run android                 # requires Android Studio SDKs
 `npm run ios:bootstrap` shells into `ios/` and runs `pod install` so the workspace is ready for archiving. Older documentation sometimes recommends `react-native run-ios --installPods`; React Native removed the `--installPods` flag in v0.71, so that command now fails with `error: unknown option '--installPods'`. The bootstrap script performs the supported CocoaPods install and avoids the deprecated flag entirely.
 
 Once the pods are installed you can open `ios/TunePlayZeroTouch.xcworkspace` in Xcode for device testing or archiving. For Expo dev-client flows, run `npm run ios` (alias for `expo run:ios`) **after** Metro is running and the bootstrap step has completed.
+
+The simplified foundation renders `BasicApp`, which shows a short splash screen, a simulated
+microphone permission prompt, and a fake tuner surface that cycles through common guitar
+notes. The placeholder logic keeps the UI lively while we rebuild the native audio and
+signal-processing layers.
 
 ## Firebase configuration
 
