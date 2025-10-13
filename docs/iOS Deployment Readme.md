@@ -82,10 +82,9 @@ npm ci
 npm run ios:bootstrap
 ```
 
-> **No containers required:** If `expo run:ios` (or `npm run ios`) prints errors about a missing
-> "development-client container", it simply means the native pods were never installed. There is no
-> Docker dev-container in this repository—run `npm run ios:bootstrap` on a macOS machine with Xcode
-> and CocoaPods installed, then rerun the Expo command once Metro is up.
+> **Bootstrap replaces `--installPods`:** The legacy `react-native run-ios --installPods` flag was
+> removed in React Native 0.71. Our `npm run ios:bootstrap` script performs the supported CocoaPods
+> install directly, so you never need to pass `--installPods` again.
 
 ### Why `npm run ios:bootstrap` fails with `--installPods`
 
@@ -103,6 +102,30 @@ If you ever need to reset CocoaPods from scratch (for example, after deleting De
 rm -rf ios/Pods ios/Podfile.lock ios/build ios/TunePlayZeroTouch.xcworkspace
 npm run ios:bootstrap
 ```
+
+To go even further—clearing DerivedData, reinstalling pods, and refreshing `node_modules`—run the
+full cache reset script:
+
+```bash
+npm run ios:reset
+# wraps scripts/reset-ios-build.sh
+```
+
+The script mirrors the manual steps we take when Xcode or clang starts crashing, so favour it over
+ad-hoc deletions.
+
+### Verify required environment variables
+
+Before launching Xcode, confirm that the environment variables consumed by the native build pipeline
+are present. The minimal set is surfaced via the helper script below:
+
+```bash
+source ios/.xcode.env
+env | grep -E '^(NODE_ENV|EXPO_PUBLIC_|RCT_|CONFIG_CMD)'
+```
+
+If `CONFIG_CMD` or any `EXPO_PUBLIC_*` keys are missing, re-run `npm ci` to restore the `.xcode.env`
+file and Metro configuration hook.
 
 ### Launch options after bootstrapping
 
@@ -122,6 +145,20 @@ You now have two supported ways to run the app locally:
    npx expo run:ios --device            # first time, builds the native dev client
    npx expo start --dev-client          # subsequent iterations
    ```
+
+When debugging on a physical device, Metro must listen on an interface the device can reach. Start
+Metro bound to your LAN IP and optionally override the port:
+
+```bash
+MY_IP=$(ipconfig getifaddr en0)         # adjust for your active interface
+npm run start -- --host "$MY_IP" --port 8082
+```
+
+Then point the dev client at the host and port:
+
+- Expo dev client → press **s** for tunnel, or scan the QR code with your LAN IP.
+- Bare React Native → edit **Settings → Developer Menu → Configure Bundler** on device and set the
+  host to `MY_IP:8082`.
 
 _Troubleshooting:_
 

@@ -50,13 +50,13 @@ Perform these tasks from a new terminal session with no environment overrides. T
 match the repository’s `engines` and Gradle requirements. Install or upgrade tools first, then
 validate them exactly.
 
-| Tool           | Version / Notes                                                                         |
-| -------------- | --------------------------------------------------------------------------------------- |
-| Node.js        | 20.x LTS                                                                                |
-| npm            | 10.x (ships with Node 20)                                                               |
-| Java           | Temurin/OpenJDK 17                                                                      |
-| Android Studio | Iguana (2024.2) or newer with SDK Platform 34, Build-Tools 34.0.0, Google Play services |
-| Expo CLI       | `npm install --global eas-cli`                                                          |
+| Tool           | Version / Notes                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Node.js        | 20.x LTS                                                                                      |
+| npm            | 10.x (ships with Node 20)                                                                     |
+| Java           | Temurin/OpenJDK 17                                                                            |
+| Android Studio | Koala Feature Drop (2024.3.1) or newer with Android SDK Platform 35, Build-Tools 35.0.0, Google Play services |
+| Expo CLI       | `npm install --global eas-cli`                                                                |
 
 Run the smoke checks:
 
@@ -83,8 +83,8 @@ Get-Command java
 **Troubleshooting:**
 
 - If `eas --version` fails, remove the CLI (`npm uninstall -g eas-cli`) and reinstall.
-- Android Studio not detecting SDK 34? Open **Android Studio → More Actions → SDK Manager** and
-  install **Android SDK Platform 34**, **Google Play services**, and **Android SDK Build-Tools 34.0.0**.
+- Android Studio not detecting SDK 35? Open **Android Studio → More Actions → SDK Manager** and
+  install **Android SDK Platform 35**, **Google Play services**, and **Android SDK Build-Tools 35.0.0**.
 
 ---
 
@@ -112,6 +112,19 @@ npm run android
 
 When the Expo CLI finishes bootstrapping you can press **Ctrl+C** to terminate—no need to launch a
 simulator here.
+
+### Build with EAS for release
+
+Run an Android archive through Expo Application Services once the workspace is bootstrapped:
+
+```bash
+eas login                     # if not already authenticated
+eas build --platform android  # creates an AAB via the managed EAS pipeline
+```
+
+The first invocation will prompt for a build profile; select `production` unless you have a custom
+profile in `eas.json`. Keep the generated `*.aab` for Play Console uploads or integrate the command
+into CI for automated releases.
 
 **Troubleshooting:**
 
@@ -143,6 +156,9 @@ Download the production `google-services.json` from Firebase and replace the exa
   the package name matches `app.json`.
 - For version mismatches, double-check that the Firebase console entry and Play Console package name
   are identical.
+- If EAS Build cannot locate the config, confirm `android.googleServicesFile` in `app.json` references
+  `./android/app/google-services.json` and that the populated file is tracked in `.gitignore` so the
+  secret stays local.
 
 ---
 
