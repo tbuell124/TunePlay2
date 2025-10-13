@@ -30,8 +30,12 @@ PitchEngine::PitchEngine(const Configuration& configuration)
     : configuration_(configuration),
       yin_(std::make_unique<dsp::PitchYin>(configuration.sampleRate, configuration.windowSize)),
       mpm_(std::make_unique<dsp::PitchMpm>(configuration.sampleRate, configuration.windowSize)),
+#ifndef TUNEPLAY_PITCH_ENGINE_HARNESS
       cepstrumGuard_(
           std::make_unique<dsp::RealCepstrumGuard>(configuration.sampleRate, configuration.windowSize)),
+#else
+      cepstrumGuard_(nullptr),
+#endif
       windowBuffer_(configuration.windowSize, 0.0f),
       hannWindow_(configuration.windowSize, 0.0f),
       accumulationBuffer_(configuration.windowSize, 0.0f),
@@ -42,12 +46,16 @@ PitchEngine::PitchEngine(const Configuration& configuration)
 void PitchEngine::updateDetectors() {
   yin_ = std::make_unique<dsp::PitchYin>(configuration_.sampleRate, configuration_.windowSize);
   mpm_ = std::make_unique<dsp::PitchMpm>(configuration_.sampleRate, configuration_.windowSize);
+#ifndef TUNEPLAY_PITCH_ENGINE_HARNESS
   if (cepstrumGuard_) {
     cepstrumGuard_->configure(configuration_.sampleRate, configuration_.windowSize);
   } else {
     cepstrumGuard_ =
         std::make_unique<dsp::RealCepstrumGuard>(configuration_.sampleRate, configuration_.windowSize);
   }
+#else
+  cepstrumGuard_.reset();
+#endif
   windowBuffer_.assign(configuration_.windowSize, 0.0f);
   hannWindow_.resize(configuration_.windowSize);
   if (configuration_.windowSize < 2) {
@@ -190,6 +198,10 @@ dsp::PitchFrame PitchEngine::buildFrame(const dsp::PitchEstimate& estimate,
 }
 
 void PitchEngine::applyWindow(std::vector<float>& buffer) const {
+#ifdef TUNEPLAY_PITCH_ENGINE_HARNESS
+  (void)buffer;
+  return;
+#endif
   const auto limit = std::min(buffer.size(), hannWindow_.size());
   for (std::size_t i = 0; i < limit; ++i) {
     buffer[i] *= hannWindow_[i];

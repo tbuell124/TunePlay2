@@ -1,0 +1,10 @@
+{
+  "name": "@tuneplay/pitch-engine-harness",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "configure": "cmake -S . -B build",
+    "build": "cmake --build build",
+    "test": "cmake -S . -B build && cmake --build build --target pitch-engine-tests && ctest --test-dir build --output-on-failure"
+  }
+}
