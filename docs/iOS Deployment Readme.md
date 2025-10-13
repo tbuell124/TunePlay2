@@ -82,6 +82,11 @@ npm ci
 npm run ios:bootstrap
 ```
 
+> **No containers required:** If `expo run:ios` (or `npm run ios`) prints errors about a missing
+> "development-client container", it simply means the native pods were never installed. There is no
+> Docker dev-container in this repository—run `npm run ios:bootstrap` on a macOS machine with Xcode
+> and CocoaPods installed, then rerun the Expo command once Metro is up.
+
 ### Why `npm run ios:bootstrap` fails with `--installPods`
 
 React Native CLI **removed** the legacy `--installPods` flag in v0.71. Older instructions still floating around the internet suggest running:
