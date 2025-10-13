@@ -1,12 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 // Basic representation of microphone permission states. We intentionally keep the
 // model tiny so the new foundation is easy to reason about and can be swapped out
@@ -80,8 +73,8 @@ const PermissionScreen: React.FC<{ onAllow: () => void }> = ({ onAllow }) => {
     <View style={styles.permissionContainer}>
       <Text style={styles.sectionLabel}>Microphone access required</Text>
       <Text style={styles.bodyCopy}>
-        TunePlay listens through your microphone so we can measure pitch in real time.
-        Tap the button below when you are ready to start building the new experience.
+        TunePlay listens through your microphone so we can measure pitch in real time. Tap the
+        button below when you are ready to start building the new experience.
       </Text>
       <Pressable style={styles.primaryButton} onPress={onAllow} accessibilityRole="button">
         <Text style={styles.primaryButtonLabel}>Allow microphone</Text>
@@ -123,7 +116,10 @@ const TunerScreen: React.FC<{ state: FakeTunerSnapshot; onStop: () => void }> = 
           ]}
         />
       </View>
-      <Text style={styles.centsValue}>{state.cents >= 0 ? '+' : ''}{state.cents} cents</Text>
+      <Text style={styles.centsValue}>
+        {state.cents >= 0 ? '+' : ''}
+        {state.cents} cents
+      </Text>
 
       <Text style={styles.sectionLabel}>Signal energy</Text>
       <View style={styles.energyTrack}>

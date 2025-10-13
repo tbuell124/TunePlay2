@@ -1,44 +1,197 @@
-name: ci
+name: continuous-integration
 
 on:
   push:
     branches: [main]
   pull_request:
 
+env:
+  NODE_VERSION: 20
+
 jobs:
-  lint-and-typecheck:
+  quality-checks:
+    name: Lint, type-check, and formatting
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
       - name: Install dependencies
-        run: npm install
-      - name: Lint
-        run: npm run lint
+        run: npm ci
+
       - name: Typecheck
         run: npm run typecheck
 
-  detox-ios:
-    runs-on: macos-14
-    if: ${{ hashFiles('ios/**/*.xcworkspace') != '' }}
+      - name: Lint
+        run: npm run lint
+
+      - name: Prettier format check
+        run: npm run format -- --check
+
+  android-build:
+    name: Build Android release APK
+    runs-on: ubuntu-latest
+    needs: quality-checks
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Build Android app
+        env:
+          EXPO_NO_INTERACTIVE: '1'
+        run: |
+          set -o pipefail
+          npx expo run:android --variant release --no-install 2>&1 | tee build-android.log
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: build-android.log
+
+      - name: Upload Android APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+  ios-build:
+    name: Build iOS simulator app
+    runs-on: macos-14
+    needs: quality-checks
+    steps:
+      - name: Select Xcode 16
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.2.app || sudo xcode-select -s /Applications/Xcode_16.1.app || sudo xcode-select -s /Applications/Xcode_16.0.app
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install CocoaPods
+        run: |
+          set -o pipefail
+          npm run ios:bootstrap 2>&1 | tee build-pods.log
+
+      - name: Build iOS simulator binary
+        env:
+          NSUnbufferedIO: 'YES'
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/TunePlayZeroTouch.xcworkspace \
+            -scheme TunePlayZeroTouch \
+            -configuration Release \
+            -sdk iphonesimulator \
+            build 2>&1 | tee build-sim.log
+
+      - name: Upload CocoaPods and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-logs
+          path: |
+            build-pods.log
+            build-sim.log
+
+  detox-tests:
+    name: Detox end-to-end tests
+    runs-on: macos-14
+    needs: ios-build
+    steps:
+      - name: Select Xcode 16
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.2.app || sudo xcode-select -s /Applications/Xcode_16.1.app || sudo xcode-select -s /Applications/Xcode_16.0.app
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install CocoaPods
+        run: npm run ios:bootstrap
+
       - name: Install applesimutils
         run: |
           brew tap wix/brew
           brew install applesimutils
-      - name: Install pods
-        run: |
-          cd ios
-          pod install
+
       - name: Build Detox app
-        run: npm run build:e2e
+        run: |
+          set -o pipefail
+          npm run build:e2e 2>&1 | tee build-e2e.log
+
       - name: Run Detox tests
-        run: npm run test:e2e
+        run: |
+          set -o pipefail
+          npm run test:e2e 2>&1 | tee test-e2e.log
+
+      - name: Upload Detox artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detox-logs
+          path: |
+            build-e2e.log
+            test-e2e.log
+            build-sim.log
+            build-device.log
+          if-no-files-found: warn
