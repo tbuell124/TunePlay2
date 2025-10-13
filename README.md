@@ -101,5 +101,6 @@ npm run build:e2e           # builds Detox runner (requires iOS simulator)
 - [iOS deployment playbook](docs/iOS%20Deployment%20Readme.md) — macOS setup, signing, and App Store Connect checklist.
 - [Android deployment guide](docs/Android%20Deployment%20Readme.md) — workstation setup and Google Play release workflow.
 - [Troubleshooting](docs/troubleshooting) — deeper dives into common Expo, Metro, and native build errors.
+- [Changelog](CHANGELOG.md) — running log of user-facing changes shipped across releases.
 
 EAS Build remains the supported path for distribution builds; refer to the platform-specific guides above for the full release checklist.

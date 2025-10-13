@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+# TunePlay Fastlane configuration for reproducible iOS releases.
+# Lanes avoid embedding credentials; instead, set the documented
+# environment variables before invoking Fastlane.
+
+default_platform(:ios)
+
+# Helper that builds the App Store Connect API key configuration
+# when the required environment variables are available.
+def load_app_store_connect_key
+  key_id = ENV['TUNEPLAY_ASC_KEY_ID']
+  issuer_id = ENV['TUNEPLAY_ASC_ISSUER_ID']
+  key_path = ENV['TUNEPLAY_ASC_KEY_PATH']
+
+  return nil unless key_id && issuer_id && key_path
+
+  app_store_connect_api_key(
+    key_id: key_id,
+    issuer_id: issuer_id,
+    key_filepath: key_path,
+    duration: 1_200, # 20 minutes, long enough for build + upload
+    in_house: false
+  )
+end
+
+platform :ios do
+  desc "Verifies that signing assets exist before building"
+  lane :validate_signing do
+    UI.message('Checking for signing prerequisites...')
+
+    UI.user_error!(
+      'Set TUNEPLAY_IOS_BUNDLE_ID to your bundle identifier before running fastlane.'
+    ) unless ENV['TUNEPLAY_IOS_BUNDLE_ID']
+
+    unless File.exist?('TunePlayZeroTouch.xcworkspace')
+      UI.user_error!('Run `npm run ios:bootstrap` so the workspace exists before building.')
+    end
+
+    profile_path = ENV['TUNEPLAY_IOS_PROFILE_PATH']
+    if profile_path
+      UI.user_error!("Provisioning profile not found at #{profile_path}") unless File.exist?(profile_path)
+    else
+      UI.important('No TUNEPLAY_IOS_PROFILE_PATH provided. Relying on Xcode automatic signing.')
+    end
+
+    UI.success('Signing prerequisites look good. Continue with `fastlane ios build` or `fastlane ios beta`.')
+  end
+
+  desc "Builds a release IPA for manual distribution"
+  lane :build do |options|
+    configuration = options[:configuration] || 'Release'
+    export_method = options[:export_method] || 'app-store'
+
+    build_app(
+      workspace: 'TunePlayZeroTouch.xcworkspace',
+      scheme: 'TunePlayZeroTouch',
+      configuration: configuration,
+      export_method: export_method,
+      output_directory: 'build/ios',
+      output_name: "TunePlay-#{configuration}.ipa",
+      include_bitcode: false,
+      clean: true,
+      silent: false
+    )
+  end
+
+  desc "Builds and uploads the latest build to TestFlight"
+  lane :beta do
+    api_key = load_app_store_connect_key
+    UI.user_error!(
+      'Provide App Store Connect API key env vars (TUNEPLAY_ASC_KEY_ID / TUNEPLAY_ASC_ISSUER_ID / TUNEPLAY_ASC_KEY_PATH).'
+    ) unless api_key
+
+    ipa_path = build_app(
+      workspace: 'TunePlayZeroTouch.xcworkspace',
+      scheme: 'TunePlayZeroTouch',
+      configuration: 'Release',
+      export_method: 'app-store',
+      output_directory: 'build/ios',
+      output_name: 'TunePlay-TestFlight.ipa',
+      include_bitcode: false,
+      clean: true
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: false,
+      distribute_external: false,
+      changelog: ENV['TUNEPLAY_TESTFLIGHT_CHANGELOG'] || 'Automated build via fastlane.'
+    )
+  end
+end

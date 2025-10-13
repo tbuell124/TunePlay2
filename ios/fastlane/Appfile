@@ -1,0 +1,9 @@
+# TunePlay Fastlane Appfile
+# Shared metadata for Fastlane lanes. Values are sourced from
+# environment variables so secrets never live in git.
+
+app_identifier(ENV.fetch('TUNEPLAY_IOS_BUNDLE_ID', 'com.tuneplay.zero-touch'))
+apple_id(ENV['TUNEPLAY_APPLE_ID'])
+itc_team_id(ENV['TUNEPLAY_APP_STORE_TEAM_ID']) if ENV['TUNEPLAY_APP_STORE_TEAM_ID']
+team_id(ENV['TUNEPLAY_DEVELOPER_TEAM_ID']) if ENV['TUNEPLAY_DEVELOPER_TEAM_ID']
+app_platform('ios')
