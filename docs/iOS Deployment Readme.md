@@ -10,8 +10,8 @@ This guide explains how to take the TunePlay Zero Touch tuner from a clean macOS
 
 Before touching Xcode, orient yourself in the repo. These touchpoints come up in every release:
 
-- **React Native UI (`src/`)** drives the splash (`StartupFlow`) and the auto-start tuner (`TunerScreen`). Microphone permission gating happens in `useMicrophonePermission`.
-- **Native audio stack (`ios/TunePlayAudio/`)** combines `AVAudioEngine` with the shared C++ `PitchEngine` under `app/audio/engine`. `TunePlayAudioSession.swift` keeps the session in the lowest-latency capture mode available.
+- **React Native UI (`src/foundation/BasicApp.tsx`)** renders the simplified flow: a splash screen, a simulated microphone permission prompt, and the placeholder tuner surface. The component owns its own permission state so it can run without the legacy hooks.
+- **Native audio stack (`ios/TunePlayAudio/` + `app/audio/`)** remains in the tree for when we reattach the real DSP pipeline. `TunePlayAudioSession.swift` and the shared C++ `PitchEngine` are untouched, but they are currently bypassed by `BasicApp`'s simulated tuner state.
 - **Lifecycle glue (`ios/TunePlayZeroTouch`)**: `AppDelegate.swift` selects between Metro and the packaged bundle, while `SceneDelegate.swift` keeps audio alive through foreground/background transitions.
 - **Privacy declarations** live in `ios/TunePlayZeroTouch/Info.plist` and `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy`. Keep the wording aligned with what you file in App Store Connect.
 
@@ -312,7 +312,8 @@ _Troubleshooting:_
 
 ## 12. Post-submission validation
 
-- Install the TestFlight or production build on physical hardware. Verify latency, pitch accuracy, analytics events, crash reporting, haptics, and the in-tune particle celebration—these exercise the native `TunePlayAudio` code that ships with the archive.
+- Install the TestFlight or production build on physical hardware. Walk through the splash, simulated microphone permission prompt, and the cycling sample-note tuner to confirm the new foundation renders correctly without Metro.
+- If you re-enable the native audio engine, extend validation with the latency and accuracy checks documented in `docs/audio.md` and capture analytics/crash reporting smoke tests at the same time.
 - Monitor **App Store Connect → Activity → App Store Versions** for processing status, crashes, or rejection notes.
 - Export the submission log from Organizer (**View Logs → Export**) and attach it to your release documentation.
 
