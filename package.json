@@ -17,6 +17,7 @@
     "format": "node scripts/run-prettier.mjs",
     "build:e2e": "detox build -c ios.sim.release",
     "test:e2e": "detox test -c ios.sim.release --headless --reuse",
+    "pitch-harness:test": "cd packages/pitch-engine-harness && npm test",
     "ios:reset": "bash scripts/reset-ios-build.sh",
     "ios:clean:open-result": "open build.xcresult || true",
     "ios:doctor": "echo 'Shell arch:' $(arch) && xcodebuild -version && xcrun simctl list devices | head -n 25",
