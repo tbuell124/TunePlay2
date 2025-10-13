@@ -25,3 +25,10 @@ android/build/
 
 # Firebase secrets (keep the real file local)
 GoogleService-Info.plist
+
+# Fastlane secrets
+ios/fastlane/.env
+ios/fastlane/Appfile.local
+ios/fastlane/Matchfile
+ios/fastlane/README.md
+ios/fastlane/report.xml

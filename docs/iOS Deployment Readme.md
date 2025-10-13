@@ -25,8 +25,21 @@ Make sure the following are in place before you start:
 
 - ✅ Active Apple Developer Program membership (Individual or Company).
 - ✅ App Store Connect role with certificate/profile management rights.
-- ✅ App Store Connect API key (`.p8`), key ID, and issuer ID if you plan to automate submission with EAS.
+- ✅ App Store Connect API key (`.p8`), key ID, and issuer ID if you plan to automate submission with EAS or Fastlane.
 - ✅ Access to the production Firebase project for analytics/crash reporting.
+
+### Enroll in the Apple Developer Program
+
+1. Visit [https://developer.apple.com/programs/enroll/](https://developer.apple.com/programs/enroll/) and sign in with the Apple ID you want to dedicate to releases.
+2. Choose **Individual** (single developer) or **Company/Organization** (shared team) enrollment. Organizations require a D‑U‑N‑S number—request one ahead of time if you do not already have it.
+3. Complete the identity verification and purchase the annual membership. Apple will confirm enrollment via email; expect processing to take a few hours for Individuals and up to a few days for Organizations.
+4. After approval, log back into [https://developer.apple.com/account](https://developer.apple.com/account) to confirm you see **Certificates, IDs & Profiles** in the sidebar.
+
+### Grant the correct App Store Connect roles
+
+1. In [App Store Connect → Users and Access](https://appstoreconnect.apple.com/access/users), invite collaborators with the **Admin** role if they need to create certificates and profiles.
+2. Enable **Access to Certificates, Identifiers & Profiles** so they can generate signing assets without involving the Account Holder.
+3. Encourage every collaborator to enable two-factor authentication on their Apple ID before attempting to access App Store Connect.
 
 _Troubleshooting:_ If you cannot see certificates or apps, have an Admin assign you the **Account Holder** or **Admin** role inside **Users and Access**.
 
@@ -183,17 +196,27 @@ _Troubleshooting:_ Crash on launch with Firebase errors? Confirm the bundle ID i
 
 ---
 
-## 6. Register identifiers and provisioning profiles
+## 6. Register bundle identifiers, certificates, and provisioning profiles
 
-1. Go to [https://developer.apple.com/account](https://developer.apple.com/account) → **Certificates, IDs & Profiles**.
-2. Under **Identifiers**, register your bundle ID and enable required capabilities (Microphone, Background audio if applicable).
-3. Under **Certificates**, create an **App Store and Ad Hoc** distribution certificate. Generate the CSR via **Keychain Access → Certificate Assistant**.
-4. Under **Profiles**, create an **App Store** profile tied to the bundle ID and distribution certificate. Download the `.mobileprovision` file and double-click to install.
+Follow these steps every time we stand up a new environment (production, staging, internal testing):
+
+1. Navigate to [https://developer.apple.com/account/resources/identifiers/add/bundleId](https://developer.apple.com/account/resources/identifiers/add/bundleId) and create an **App ID** of type **App**.
+   - Use the reverse-DNS convention for the **Bundle ID** (for example `com.tuneplay.zero-touch`).
+   - Enable the capabilities we rely on today: **App Sandbox**, **Microphone**, and **Background Modes → Audio, AirPlay, and Picture in Picture** so the tuner can keep the audio graph alive off-screen.
+   - Avoid wildcard bundle IDs—the automated tooling and TestFlight distribution require an explicit identifier.
+2. Open **Certificates → All Certificates → +** and create an **App Store and Ad Hoc** distribution certificate.
+   - Generate the Certificate Signing Request (CSR) with **Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority...**.
+   - Download the resulting `.cer` file, double-click it, and verify the private key appears under **My Certificates**. Export a `.p12` backup to store in the team password manager.
+3. Under **Profiles → +**, create two provisioning profiles tied to the bundle identifier:
+   - **App Store** profile for TestFlight and production uploads.
+   - **Ad Hoc** profile for emergency sideloading or QA validation without TestFlight.
+   Download each `.mobileprovision` file and install it by double-clicking or copying it into `~/Library/MobileDevice/Provisioning Profiles/`.
+4. Record the profile UUIDs and expiration dates in the internal release tracker so we know when to rotate them.
 
 _Troubleshooting:_
 
-- Xcode says _No profiles found_ → delete `~/Library/MobileDevice/Provisioning Profiles/*` and re-download.
-- Need the cert on another machine? Export it with the private key from Keychain Access and re-import.
+- Xcode says _No profiles found_ → delete `~/Library/MobileDevice/Provisioning Profiles/*` and re-download the latest profile from the developer portal.
+- Need the certificate on another machine? Export it with the private key from Keychain Access, store it in an encrypted vault, and import it on the new Mac before building.
 
 ---
 
@@ -221,7 +244,9 @@ npm run format -- --check
 Update metadata before building:
 
 - Increment `expo.version` and `expo.ios.buildNumber` in `app.json`.
+- Ensure `expo.ios.bundleIdentifier` matches the explicit App ID you registered in the developer portal.
 - Replace placeholder AdMob IDs (`expo.extra.ads.iosAppId` and `expo.ios.infoPlist.GADApplicationIdentifier`).
+- Draft the release notes in `CHANGELOG.md` so reviewers and stakeholders can track what changed.
 - Confirm `NSMicrophoneUsageDescription` text matches what you provided in App Store Connect.
 
 Open the workspace in Xcode and perform a clean build:
@@ -267,7 +292,43 @@ _Troubleshooting:_
 
 ---
 
-## 10. Submit to App Store Connect
+## 10. Automate native archives with Fastlane (optional)
+
+The repo now includes a starter Fastlane configuration at `ios/fastlane/`. Use it when you need a native archive outside of the Expo pipeline or want to script TestFlight uploads.
+
+### Prerequisites
+
+```bash
+cd ios
+bundle install                      # installs fastlane from ios/Gemfile
+cp fastlane/.env.example fastlane/.env  # create per-user secrets (file stays untracked)
+```
+
+Populate the following environment variables in `ios/fastlane/.env` or your shell profile:
+
+| Variable | Purpose |
+| -------- | ------- |
+| `TUNEPLAY_IOS_BUNDLE_ID` | Matches the bundle identifier you registered in the developer portal. |
+| `TUNEPLAY_DEVELOPER_TEAM_ID` | 10-character Developer Team ID from Certificates, IDs & Profiles. |
+| `TUNEPLAY_APP_STORE_TEAM_ID` | Optional: App Store Connect Team ID if it differs from the developer team ID. |
+| `TUNEPLAY_APPLE_ID` | Apple ID email used for notarization and build uploads. |
+| `TUNEPLAY_ASC_KEY_ID` | Key ID of the App Store Connect API key. |
+| `TUNEPLAY_ASC_ISSUER_ID` | Issuer ID of the App Store Connect API key. |
+| `TUNEPLAY_ASC_KEY_PATH` | Absolute path to the `.p8` key (outside version control). |
+| `TUNEPLAY_TESTFLIGHT_CHANGELOG` | Optional: default release notes pushed to TestFlight. |
+| `TUNEPLAY_IOS_PROFILE_PATH` | Optional: path to a `.mobileprovision` if you require manual signing. |
+
+### Supported lanes
+
+- `bundle exec fastlane ios validate_signing` → confirms the workspace, bundle identifier, and provisioning profile are in place.
+- `bundle exec fastlane ios build` → produces a signed `.ipa` in `ios/build/ios/` for manual distribution.
+- `bundle exec fastlane ios beta` → builds and uploads to TestFlight using the API key credentials.
+
+Fastlane uses the same scheme and workspace as Xcode (`TunePlayZeroTouch`). Reference the [official Fastlane iOS setup guide](https://docs.fastlane.tools/getting-started/ios/setup/) for background on the commands and environment variables above.
+
+---
+
+## 11. Submit to App Store Connect
 
 ### Preferred: EAS Submit
 
@@ -301,7 +362,7 @@ _Troubleshooting:_
 
 ---
 
-## 11. App review preparation
+## 12. App review preparation
 
 - Refresh localized screenshots, keywords, and promotional copy in App Store Connect.
 - Double-check `NSMicrophoneUsageDescription` in `Info.plist` matches the review text.
@@ -310,7 +371,7 @@ _Troubleshooting:_
 
 ---
 
-## 12. Post-submission validation
+## 13. Post-submission validation
 
 - Install the TestFlight or production build on physical hardware. Walk through the splash, simulated microphone permission prompt, and the cycling sample-note tuner to confirm the new foundation renders correctly without Metro.
 - If you re-enable the native audio engine, extend validation with the latency and accuracy checks documented in `docs/audio.md` and capture analytics/crash reporting smoke tests at the same time.
@@ -319,7 +380,7 @@ _Troubleshooting:_
 
 ---
 
-## 13. Troubleshooting matrix
+## 14. Troubleshooting matrix
 
 | Symptom                                   | Likely cause                           | Fix                                                                                               |
 | ----------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
