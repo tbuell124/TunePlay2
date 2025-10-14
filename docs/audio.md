@@ -47,6 +47,10 @@ signal path, core DSP configuration, and the custom hooks exposed to product cod
 └───────────────────────────────┘
 ```
 
+> **Note:** The detector blocks depicted above are temporarily stubbed out. The native
+> module still participates in lifecycle management, but real pitch frames are not
+> produced while the foundation app renders simulated data.
+
 ## Native audio integration
 
 ### Capture
@@ -60,33 +64,18 @@ Both platforms normalise to mono before forwarding data to the shared C++ `Pitch
 
 ### PitchEngine
 
-`PitchEngine` is a C++ module compiled into the iOS and Android binaries. The engine is
-constructed around three cooperating detectors:
+`PitchEngine` now ships as a placeholder that simply stores configuration data. The
+bindings remain in place so the real detectors can be wired back in, but the current
+foundation experience renders simulated tuner state directly in React Native. Native
+audio still feeds buffers through the engine so lifecycle code continues to execute,
+yet no DSP work or frame queuing occurs.
 
-1. **YIN** runs first because it is robust against noise and provides a confidence
-   estimate derived from the cumulative mean normalized difference function.
-2. **MPM (McLeod Pitch Method)** executes when YIN's confidence drops below a guard
-   threshold. MPM improves stability on signals where YIN's lag curve is ambiguous.
-3. **Real-cepstrum octave guard** compares the YIN/MPM candidates against the cepstral
-   peak to suppress octave errors. The guard feeds back into the engine to correct the
-   selected octave before it is surfaced to JavaScript.
+### JSI host
 
-After selecting a pitch, the engine performs **octave correction**, **median smoothing**
-across the last few frames, and calculates cents offsets, MIDI note indices, and RMS
-energy. The result is packaged into a lightweight struct and written into a single
-producer/single consumer ring buffer shared with JavaScript.
-
-### Lock-free buffer and JSI host
-
-The ring buffer is sized to two times the largest analysis window so the producer never
-blocks during transient GC pauses. The `TunePlayAudioModule` installs a JSI host object
-(`__tunePlayAudio`) that provides `start`, `stop`, `poll`, and `configure` methods. This
-avoids the overhead of React Native's batched bridge and keeps latency within the
-<10 ms budget.
-
-When JavaScript calls `poll()`, the host drains all available frames into a temporary
-vector and returns them as a typed array of plain objects. Each object matches the
-`NativeFrame` type exported by `src/services/audio/native/TunePlayAudio.ts`.
+The `TunePlayAudioModule` continues to install the `__tunePlayAudio` host object so the
+JavaScript surface can transition back to native pitch frames without additional wiring.
+For now the host's `poll()` handler returns an empty array because the placeholder engine
+never produces frames.
 
 ## DSP configuration
 
@@ -96,10 +85,9 @@ vector and returns them as a typed array of plain objects. Each object matches t
 | Window size | 960    | 20 ms analysis window balances frequency resolution and responsiveness for guitar fundamentals down to low E (~82 Hz). |
 | Hop size    | 48     | 1 ms hops amortize work across frames, keeping output latency < 10 ms while still allowing overlap for smoothing.      |
 
-These values were empirically validated on mid-range Android hardware and recent iPhones
-to ensure the pitch tracker locks quickly without sacrificing accuracy. The octave guard
-and smoothing described above run with these parameters and are tuned to reject transient
-false positives and octave flips.
+These values were previously tuned for the retired detector stack. They remain documented
+here so we can restore the old behaviour or reintroduce new DSP primitives without
+rediscovering the key latency targets.
 
 ## JavaScript hooks
 
@@ -108,31 +96,16 @@ layer. Import them from `src/hooks/`.
 
 ### `useNativeAudioEngine`
 
-Polls the JSI host for frames and handles lifecycle events. The hook automatically
-configures the DSP parameters, starts the engine when mounted, and stops it when the app
-backgrounds.
-
-```ts
-import { useNativeAudioEngine } from '../hooks/useNativeAudioEngine';
-
-function DebugOverlay() {
-  useNativeAudioEngine((frames) => {
-    // Inspect raw pitch frames before UI smoothing.
-    console.log('latest frame', frames.at(-1));
-  });
-
-  return null;
-}
-```
-
-Pass `false` as the second argument to temporarily suspend native capture without tearing
-down the hook.
+The hook remains available for future work, but the current foundation app does not call
+it. When the native pipeline is restored the hook will once again poll the host object
+and forward frames to the UI layer.
 
 ### `useTunerState`
 
 Builds on `useNativeAudioEngine` to produce the UI-friendly tuner state: cents offsets,
 macro/micro meter positions, confidence, derived colours, and lock timing. The hook also
-performs additional smoothing tailored for the visual layer.
+performs additional smoothing tailored for the visual layer. The foundation shell does
+not currently invoke this hook while the placeholder engine is active.
 
 ```ts
 import {useTunerState} from '../hooks/useTunerState';
@@ -214,14 +187,13 @@ feedback.
 ## Working with the native module
 
 The `TunePlayAudioModule` must be installed before the hooks are used. This happens
-automatically the first time `configureEngine`, `startEngine`, or `pollFrames` runs. When
-adding new features:
+automatically the first time `configureEngine`, `startEngine`, or `pollFrames` runs. While
+the placeholder engine is active, the module simply accepts configuration updates and
+returns no frames. When restoring the full DSP stack:
 
-- Keep the ring buffer lock-free. Heavy allocations or locks inside the audio callback
-  will break the latency budget.
-- Update the TypeScript `NativeFrame` type if the C++ struct changes.
-- Respect the documented DSP constants unless you have benchmark data that supports a
-  change. Any update should include platform-level profiling.
+- Reintroduce a lock-free communication channel so audio callbacks avoid blocking.
+- Update the TypeScript `NativeFrame` type if the C++ struct grows new fields.
+- Validate any DSP parameter changes with platform-level profiling before landing them.
 
-Please read this document before modifying audio-related code or hooks so changes remain
-consistent with the pipeline.
+Please read this document before modifying audio-related code or hooks so the eventual
+restoration of the native pipeline stays consistent.
