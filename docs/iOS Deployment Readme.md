@@ -11,7 +11,7 @@ This guide explains how to take the TunePlay Zero Touch tuner from a clean macOS
 Before touching Xcode, orient yourself in the repo. These touchpoints come up in every release:
 
 - **React Native UI (`src/foundation/BasicApp.tsx`)** renders the simplified flow: a splash screen, a simulated microphone permission prompt, and the placeholder tuner surface. The component owns its own permission state so it can run without the legacy hooks.
-- **Native audio stack (`ios/TunePlayAudio/` + `app/audio/`)** remains in the tree for when we reattach the real DSP pipeline. `TunePlayAudioSession.swift` and the shared C++ `PitchEngine` are untouched, but they are currently bypassed by `BasicApp`'s simulated tuner state.
+- **Native audio stack (`ios/TunePlayAudio/` + `app/audio/`)** now exposes a trimmed `PitchEngine` placeholder. The bindings still compile for when we reattach the real DSP pipeline, but the implementation simply tracks configuration while the React Native shell feeds simulated tuner data.
 - **Lifecycle glue (`ios/TunePlayZeroTouch`)**: `AppDelegate.swift` selects between Metro and the packaged bundle, while `SceneDelegate.swift` keeps audio alive through foreground/background transitions.
 - **Privacy declarations** live in `ios/TunePlayZeroTouch/Info.plist` and `ios/TunePlayZeroTouch/PrivacyInfo.xcprivacy`. Keep the wording aligned with what you file in App Store Connect.
 

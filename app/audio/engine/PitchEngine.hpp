@@ -1,19 +1,15 @@
 #pragma once
 
-#include <atomic>
-#include <memory>
+#include <cstddef>
 #include <mutex>
-#include <vector>
 
-#include "../dsp/pitch_mpm.hpp"
 #include "../dsp/pitch_types.hpp"
-#include "../dsp/pitch_yin.hpp"
-#include "../dsp/real_cepstrum_guard.hpp"
-#include "PitchMath.hpp"
-#include "RingBuffer.hpp"
 
 namespace tuneplay::audio::engine {
 
+// Lightweight placeholder pitch engine. The production DSP pipeline is
+// disconnected from the current React Native foundation, so the engine only
+// stores configuration data and exposes a stable API for the native bridges.
 class PitchEngine {
  public:
   struct Configuration {
@@ -27,7 +23,7 @@ class PitchEngine {
 
   void process(const float* data, std::size_t frameCount, double timestampSeconds);
 
-  [[nodiscard]] bool popFrame(dsp::PitchFrame& frame);
+  [[nodiscard]] bool popFrame(tuneplay::audio::dsp::PitchFrame& frame);
 
   void reset();
 
@@ -36,25 +32,8 @@ class PitchEngine {
   void applyConfiguration(const Configuration& configuration);
 
  private:
-  void updateDetectors();
-  void applyWindow(std::vector<float>& buffer) const;
-  dsp::PitchFrame buildFrame(const dsp::PitchEstimate& estimate, double rms, double timestamp) const;
-
+  mutable std::mutex mutex_;
   Configuration configuration_;
-  std::unique_ptr<dsp::PitchYin> yin_;
-  std::unique_ptr<dsp::PitchMpm> mpm_;
-  std::unique_ptr<dsp::RealCepstrumGuard> cepstrumGuard_;
-  std::vector<float> windowBuffer_;
-  std::vector<float> hannWindow_;
-  std::vector<float> accumulationBuffer_;
-  std::size_t accumulated_{0};
-  double lastTimestamp_{0.0};
-  engine::RingBuffer<dsp::PitchFrame> ringBuffer_;
-  mutable std::mutex configurationMutex_;
-  Configuration pendingConfiguration_{};
-  bool hasPendingConfiguration_{false};
-  std::atomic<bool> configurationDirty_{false};
-  std::atomic<bool> resetRequested_{false};
 };
 
 }  // namespace tuneplay::audio::engine
